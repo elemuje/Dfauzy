@@ -27,7 +27,7 @@ button:disabled { cursor: not-allowed; opacity: .65; }
 input, textarea, select { color: var(--ink); }
 address { font-style: normal; }
 img { max-width: 100%; display: block; }
-[id="top"], #shop, #main, #collections, .store-footer [id] { scroll-margin-top: 88px; }
+[id="top"], #shop, #shop-title, #main, #collections, .store-footer [id] { scroll-margin-top: 88px; }
 
 .container { width: min(100% - 64px, 1200px); max-width: none; margin-inline: auto; }
 .eyebrow { color: var(--brand); font-size: .72rem; font-weight: 700; line-height: 1.5; letter-spacing: .14em; text-transform: uppercase; }
@@ -74,51 +74,74 @@ img { max-width: 100%; display: block; }
 .nav-cart > span { min-width: 1.35rem; border-radius: 999px; padding: .1rem .28rem; background: #f0d69e; color: var(--brand-strong); font-size: .75rem; }
 
 .intro {
-  position: relative;
-  isolation: isolate;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  min-height: 194px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  min-height: 208px;
   margin-top: clamp(.9rem, 2.5vw, 1.8rem);
   border-radius: 18px;
-  background: var(--brand-strong);
+  background: linear-gradient(115deg, #173b31, #235647);
   color: #fff9ea;
 }
-.intro-copy { position: relative; z-index: 1; width: 62%; padding: clamp(1.35rem, 3vw, 2.4rem) clamp(1rem, 3.3vw, 2.8rem); }
+.intro-copy { align-self: center; padding: 1.35rem clamp(1rem, 3.3vw, 2.8rem); }
 .intro .eyebrow { color: var(--gold); }
-.intro h1 { font-size: clamp(2.25rem, 4.55vw, 3.55rem); letter-spacing: -.052em; }
-.intro h1 em { color: #f4dbad; font-weight: 500; }
+.intro h1 { font-size: clamp(2.25rem, 4.3vw, 3.05rem); letter-spacing: -.052em; }
+.intro h1 em { display: block; color: #f4dbad; font-weight: 500; }
 .intro-copy > p:not(.eyebrow) { margin-top: .6rem; color: #eff0e4; font-size: clamp(.86rem, 1.35vw, 1.02rem); }
-.intro-photo { position: absolute; inset: 0 0 0 auto; width: 42%; height: 100%; object-fit: cover; object-position: center 49%; }
-.intro::after {
+.intro-slideshow { position: relative; isolation: isolate; min-width: 0; border-left: 1px solid #e3cb9569; background: #33554b; }
+.intro-slideshow-fallback { background: #33554b url('/images/west-african-fabrics-mobile.webp') center / cover; }
+.intro-slide { position: absolute; inset: 0; opacity: 0; transition: opacity .45s ease; }
+.intro-slide.is-active { z-index: 1; opacity: 1; }
+.intro-slide img { width: 100%; height: 100%; object-fit: cover; }
+.intro-slide::after {
   content: '';
   position: absolute;
-  inset: 0 31% 0 auto;
-  width: 12%;
-  background: linear-gradient(90deg, var(--brand-strong) 10%, transparent);
+  inset: 0;
+  background: linear-gradient(0deg, #071c16d9, transparent 55%);
   pointer-events: none;
 }
-.intro-link {
-  display: grid;
+.intro-slide figcaption {
   position: absolute;
-  right: .2rem;
-  bottom: .7rem;
+  z-index: 1;
+  bottom: 1.15rem;
+  left: 1rem;
+  right: 9.6rem;
+  color: white;
+  font-size: .9rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.intro-slide-controls { position: absolute; z-index: 2; right: .7rem; bottom: .7rem; display: flex; gap: .2rem; }
+.intro-slide-controls button {
+  display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
+  border: 1px solid #ffffff80;
   border-radius: 50%;
-  background: var(--gold);
-  color: var(--brand-strong);
-  transition: background .16s, transform .16s;
+  background: #12372bdc;
+  color: #fff9ea;
+  transition: background .16s;
 }
-.intro-link:hover { background: #ffdf9f; transform: translateY(2px); }
-.intro-link:focus-visible { outline-color: white; }
+.intro-slide-controls button:hover { background: #295b49; }
+.intro-slide-controls button:focus-visible { outline-color: white; outline-offset: -4px; }
 
-.shop { padding-block: clamp(1.7rem, 4vw, 2.7rem) clamp(2.3rem, 6vw, 4.2rem); }
-.shop-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem 1rem; margin-bottom: .85rem; }
-.shop-heading h2 { color: var(--brand-strong); font-size: clamp(2rem, 4.2vw, 3.35rem); letter-spacing: -.045em; }
-.catalogue-count { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+.trade-enquiry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  margin-top: clamp(.75rem, 1.6vw, 1.1rem);
+  padding: .8rem clamp(.85rem, 2.3vw, 1.45rem);
+  border: 1px solid #e7d9b9;
+  border-radius: 12px;
+  background: #f9f2e4;
+}
+.trade-enquiry h2 { color: var(--brand-strong); font-size: clamp(1.17rem, 2.2vw, 1.5rem); }
+.trade-enquiry p { margin-top: .22rem; color: var(--muted); font-size: .88rem; }
+.trade-enquiry > .button { flex: none; }
+.shop { padding-block: clamp(1.4rem, 3.8vw, 2.35rem) clamp(2.3rem, 6vw, 4.2rem); }
+.shop-title { margin-bottom: .85rem; color: var(--brand-strong); font-size: clamp(2rem, 4.2vw, 3.35rem); letter-spacing: -.045em; }
 .shop-controls { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 21rem); gap: .75rem; margin-bottom: 1.25rem; }
 .shop-field { min-width: 0; display: grid; align-content: start; gap: .3rem; color: var(--muted); font-size: .82rem; font-weight: 700; }
 .category-select, .search-input { position: relative; display: flex; align-items: center; width: 100%; }
@@ -140,6 +163,8 @@ img { max-width: 100%; display: block; }
 .search-input input::placeholder { color: var(--muted); opacity: 1; }
 
 .product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.65rem, 2vw, 1.15rem); }
+.shop-pagination { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .65rem; margin-top: 1.4rem; color: var(--muted); font-size: .88rem; }
+.shop-pagination .button { padding-inline: .65rem; }
 .product-card, .loading-grid > div {
   display: flex;
   flex-direction: column;
@@ -301,9 +326,6 @@ small { color: var(--muted); font-size: .8rem; font-weight: 400; }
 
 @media (max-width: 790px) {
   .container { width: calc(100% - 36px); }
-  .intro-copy { width: 70%; padding-right: 2.3rem; }
-  .intro-photo { width: 34%; }
-  .intro::after { right: 23%; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-layout:has(.editor) { grid-template-columns: minmax(0, 1fr); }
   .admin-layout .editor { order: -1; }
@@ -311,20 +333,22 @@ small { color: var(--muted); font-size: .8rem; font-weight: 400; }
 
 @media (max-width: 560px) {
   .container { width: calc(100% - 28px); }
-  [id="top"], #shop, #main, #collections, .store-footer [id] { scroll-margin-top: 74px; }
+  [id="top"], #shop, #shop-title, #main, #collections, .store-footer [id] { scroll-margin-top: 74px; }
   .navigation { min-height: 61px; }
   .brand img { width: 115px; }
   .nav-links { gap: .63rem; }
   .nav-catalogue { font-size: .82rem; }
   .nav-whatsapp, .nav-cart { padding: .5rem .61rem; font-size: .81rem; }
   .nav-catalogue { display: none; }
-  .intro { min-height: 152px; border-radius: 13px; }
-  .intro-copy { width: 73%; padding: 1rem .55rem 1rem .8rem; }
+  .intro { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); min-height: 163px; border-radius: 13px; }
+  .intro-copy { padding: 1rem .55rem 1rem .8rem; }
   .intro .eyebrow { font-size: .6rem; letter-spacing: .075em; }
   .intro h1 { font-size: clamp(1.55rem, 6.35vw, 2.2rem); }
-  .intro-link { display: none; }
-  .intro-photo { width: 34%; }
-  .intro::after { right: 18%; width: 17%; }
+  .intro-slide figcaption { bottom: 3rem; left: .5rem; right: .5rem; font-size: .76rem; }
+  .intro-slide-controls { right: 50%; bottom: .35rem; transform: translateX(50%); }
+  .intro-slide-controls button { width: 36px; height: 36px; }
+  .trade-enquiry { align-items: stretch; flex-direction: column; }
+  .trade-enquiry > .button { align-self: flex-start; }
   .shop-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .search-input input { padding-left: 1.9rem; }
   .search-input > svg { left: .55rem; }
@@ -341,6 +365,7 @@ small { color: var(--muted); font-size: .8rem; font-weight: 400; }
   .container { width: calc(100% - 24px); }
   .nav-links { gap: .43rem; }
   .nav-whatsapp svg { display: none; }
+  .intro h1 { font-size: 1.42rem; }
   .cart-item { gap: .42rem; }
   .cart-item img { width: 44px; height: 44px; }
   .shop-controls { gap: .49rem; }

@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, ChevronDown, Facebook, Instagram, MapPin, MessageCircle, Music2, Phone, Search, ShoppingBag } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Facebook, Instagram, MapPin, MessageCircle, Music2, Phone, Search, ShoppingBag } from 'lucide-react';
 import Cart, { readCart, storeCart } from './Cart.jsx';
 import FabricFinder from './FabricFinder.jsx';
+import FabricSlideshow from './FabricSlideshow.jsx';
 import { catalogRequest, formatPrice, whatsappLink, whatsappProductLink } from './catalog.js';
 
 const brand = '/images/dfauzy-logo.webp';
 const whatsapp = whatsappLink('Hello D’fauzy Fabrics, I’m interested in your fabrics.');
 const wholesale = whatsappLink('Hello D’fauzy Fabrics, I’d like to enquire about wholesale fabrics.');
+const tradeEnquiry = whatsappLink(
+  'Hello D’fauzy Fabrics, I’m looking for a fabric supplier for my business. Could you share your options for wholesale orders, reselling, and dropshipping?'
+);
+const productsPerPage = 50;
 const directions = 'https://www.google.com/maps/search/?api=1&query=Bovas%20Petrol%20Station%20Lameco%20Osogbo';
 const socials = [
   { name: 'Facebook', href: 'https://www.facebook.com/DFauzyFabrics', Icon: Facebook },
@@ -28,7 +33,7 @@ function Navigation({ cartCount, openCart }) {
       <nav className="container navigation" aria-label="Main navigation">
         <Brand />
         <div className="nav-links">
-          <a className="nav-catalogue" href="#shop">Catalogue</a>
+          <a className="nav-catalogue" href="#shop">Explore fabrics</a>
           <a className="button nav-whatsapp" href={whatsapp} target="_blank" rel="noreferrer">
             <MessageCircle size={17} aria-hidden="true" /> WhatsApp
           </a>
@@ -41,16 +46,29 @@ function Navigation({ cartCount, openCart }) {
   );
 }
 
-function StoreIntro() {
+function StoreIntro({ fabrics }) {
   return (
     <section className="container intro" aria-labelledby="store-title">
       <div className="intro-copy">
         <p className="eyebrow">Wholesale &amp; retail in Osogbo</p>
         <h1 id="store-title">Fabrics for <em>every occasion.</em></h1>
         <p>Shop Ankara, lace, voile and more.</p>
-        <a className="intro-link" href="#shop" aria-label="Browse the catalogue"><ArrowDownRight size={20} /></a>
       </div>
-      <img className="intro-photo" src="/images/west-african-fabrics-mobile.webp" alt="Colourful West African batik fabrics" width="740" height="518" fetchPriority="high" />
+      <FabricSlideshow fabrics={fabrics} />
+    </section>
+  );
+}
+
+function TradeEnquiry() {
+  return (
+    <section className="container trade-enquiry" aria-labelledby="trade-title">
+      <div>
+        <h2 id="trade-title">Source fabrics for your business</h2>
+        <p>Wholesale, reselling and dropshipping enquiries.</p>
+      </div>
+      <a className="button button-primary" href={tradeEnquiry} target="_blank" rel="noreferrer">
+        <MessageCircle size={18} aria-hidden="true" /> Enquire on WhatsApp
+      </a>
     </section>
   );
 }
@@ -96,37 +114,48 @@ function ProductCard({ fabric, category, eager, addToCart }) {
 function FabricCatalog({ catalog, failed, reload, addToCart }) {
   const [categoryId, setCategoryId] = useState('');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const heading = useRef(null);
   const { categories, fabrics, loading } = catalog;
   const names = new Map(categories.map(({ id, name }) => [id, name]));
   const category = names.get(categoryId);
   const tokens = search.trim().toLocaleLowerCase('en-NG').split(/\s+/).filter(Boolean);
-  const visible = fabrics.filter((fabric) => {
+  const matching = fabrics.filter((fabric) => {
     if (category && fabric.categoryId !== categoryId) return false;
     if (!tokens.length) return true;
     const fields = [fabric.name, fabric.description, names.get(fabric.categoryId), ...(fabric.tags || [])];
     const text = fields.join(' ').toLocaleLowerCase('en-NG');
     return tokens.every((token) => text.includes(token));
   });
+  const pageCount = Math.ceil(matching.length / productsPerPage);
+  const currentPage = Math.min(page, Math.max(1, pageCount));
+  const offset = (currentPage - 1) * productsPerPage;
+  const visible = matching.slice(offset, offset + productsPerPage);
   const enquiry = category ? whatsappLink('Hello D’fauzy Fabrics, I’m interested in your ' + category + ' collection.') : whatsapp;
 
   function clearFilters() {
     setCategoryId('');
     setSearch('');
+    setPage(1);
+  }
+
+  function goToPage(nextPage) {
+    setPage(nextPage);
+    heading.current.focus({ preventScroll: true });
+    heading.current.scrollIntoView({ block: 'start' });
   }
 
   return (
     <section className="container shop" id="shop" aria-labelledby="shop-title">
-      <div className="shop-heading">
-        <h2 id="shop-title">The catalogue</h2>
-        <p className="catalogue-count" role="status">
-          {!loading && !failed && visible.length + (visible.length === 1 ? ' fabric' : ' fabrics')}
-        </p>
-      </div>
+      <h2 id="shop-title" className="shop-title" ref={heading} tabIndex="-1">Explore our Fabrics</h2>
       <div id="collections" className="shop-controls">
         <label className="shop-field" htmlFor="shop-category">
           <span id="shop-category-label">Shop by category</span>
           <span className="category-select">
-            <select id="shop-category" aria-labelledby="shop-category-label" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+            <select id="shop-category" aria-labelledby="shop-category-label" value={categoryId} onChange={(event) => {
+              setCategoryId(event.target.value);
+              setPage(1);
+            }}>
               <option value="">All categories</option>
               {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
             </select>
@@ -137,7 +166,10 @@ function FabricCatalog({ catalog, failed, reload, addToCart }) {
           <span>Search</span>
           <span className="search-input">
             <Search size={17} aria-hidden="true" />
-            <input id="shop-search" type="search" placeholder="Search fabrics" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <input id="shop-search" type="search" placeholder="Search fabrics" value={search} onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }} />
           </span>
         </label>
       </div>
@@ -147,9 +179,22 @@ function FabricCatalog({ catalog, failed, reload, addToCart }) {
           {[1, 2, 3].map((item) => <div key={item} aria-hidden="true"><span /><span /></div>)}
         </div>
       ) : visible.length ? (
-        <div className="product-grid">
-          {visible.map((fabric, index) => <ProductCard key={fabric.id} fabric={fabric} category={names.get(fabric.categoryId)} eager={index < 3} addToCart={addToCart} />)}
-        </div>
+        <>
+          <div className="product-grid">
+            {visible.map((fabric, index) => <ProductCard key={fabric.id} fabric={fabric} category={names.get(fabric.categoryId)} eager={index < 3} addToCart={addToCart} />)}
+          </div>
+          {pageCount > 1 && (
+            <nav className="shop-pagination" aria-label="Fabric pages">
+              <button type="button" className="button button-outline" disabled={currentPage === 1} onClick={() => goToPage(currentPage - 1)}>
+                <ChevronLeft size={16} aria-hidden="true" /> Previous
+              </button>
+              <span>Page {currentPage} of {pageCount}</span>
+              <button type="button" className="button button-outline" disabled={currentPage === pageCount} onClick={() => goToPage(currentPage + 1)}>
+                Next <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            </nav>
+          )}
+        </>
       ) : (
         <div className="shop-empty">
           <p>{failed ? 'The catalogue could not load.' : tokens.length ? 'No fabrics match your search.' : category ? 'No ' + category + ' fabrics are listed yet.' : 'No fabrics are listed online yet.'}</p>
@@ -295,7 +340,8 @@ export default function App() {
       <Navigation cartCount={cartCount} openCart={() => { setCartOpen(true); setCartNotice(''); }} />
       {cartNotice && <div className="cart-notice" role="status">{cartNotice}</div>}
       <main id="main">
-        <StoreIntro />
+        <StoreIntro fabrics={catalog.fabrics} />
+        <TradeEnquiry />
         <FabricCatalog catalog={catalog} failed={failed} reload={reload} addToCart={addToCart} />
       </main>
       <Footer categories={catalog.categories} />
