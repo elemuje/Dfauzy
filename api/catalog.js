@@ -3,6 +3,7 @@ import { del, put } from '@vercel/blob';
 import sharp from 'sharp';
 import { requireAdmin } from '../server/admin.js';
 import { database } from '../server/db.js';
+import { driveCall, usingDrive, withPhotoUrl } from '../server/drive.js';
 import { allowedMethod, endpoint, HttpError, readJson, sameOrigin } from '../server/http.js';
 
 const categoryFields = 'id, name, description, revision';
@@ -42,7 +43,7 @@ async function discardPhoto(url) {
   }
 }
 
-async function storePhoto(encodedPhoto) {
+async function preparePhoto(encodedPhoto) {
   if (typeof encodedPhoto !== 'string' || !encodedPhoto || encodedPhoto.length > 2_800_000) {
     throw new HttpError(400, 'Choose a fabric photo under 2 MB.');
   }
@@ -56,12 +57,14 @@ async function storePhoto(encodedPhoto) {
   } catch {
     throw new HttpError(400, 'Choose a valid JPEG, PNG or WebP fabric photo.');
   }
-  return (await put('fabrics/' + randomUUID() + '.webp', image, {
-    access: 'public', contentType: 'image/webp', cacheControlMaxAge: 31536000,
-  })).url;
+  return image;
 }
 
 async function listCatalog(showDrafts) {
+  if (usingDrive()) {
+    const { categories, fabrics } = await driveCall('catalog', { showDrafts });
+    return { categories, fabrics: fabrics.map(withPhotoUrl) };
+  }
   const sql = database();
   const [categories, fabrics] = await sql.transaction([
     sql.query('SELECT ' + categoryFields + ' FROM categories ORDER BY sort_order'),
@@ -71,14 +74,19 @@ async function listCatalog(showDrafts) {
 }
 
 async function saveCategory(body, id) {
-  const sql = database();
   const name = field(body.name, 'Category name', 80);
   const description = field(body.description, 'Description', 200, false);
+  const revision = id ? readRevision(body) : null;
+  if (usingDrive()) {
+    const item = await driveCall('saveCategory', { id: id || randomUUID(), revision, name, description });
+    return { item };
+  }
+  const sql = database();
   try {
     const [item] = id
       ? await sql.query(
         'UPDATE categories SET name = $1, description = $2, revision = revision + 1 WHERE id = $3 AND revision = $4 RETURNING ' + categoryFields,
-        [name, description, id, readRevision(body)],
+        [name, description, id, revision],
       )
       : await sql.query(
         'INSERT INTO categories (name, description, id) VALUES ($1, $2, $3) RETURNING ' + categoryFields,
@@ -93,7 +101,6 @@ async function saveCategory(body, id) {
 }
 
 async function saveFabric(body, id) {
-  const sql = database();
   const name = field(body.name, 'Fabric name', 100);
   const description = field(body.description, 'Description', 600, false);
   const categoryId = field(body.categoryId, 'Category', 64);
@@ -104,23 +111,33 @@ async function saveFabric(body, id) {
     throw new HttpError(400, 'Enter a price between ₦0 and ₦10,000,000.');
   }
   if (typeof published !== 'boolean') throw new HttpError(400, 'Choose whether to publish this fabric.');
+  const revision = id ? readRevision(body) : null;
+  if (!id && photo === undefined) throw new HttpError(400, 'Upload a fabric photo.');
+  if (usingDrive()) {
+    const image = photo === undefined ? undefined : (await preparePhoto(photo)).toString('base64');
+    const item = await driveCall('saveFabric', {
+      id: id || randomUUID(), revision, name, categoryId, description, tags, unit, priceKobo, published, image,
+    });
+    return { item: withPhotoUrl(item) };
+  }
+  const sql = database();
   const [category] = await sql.query('SELECT id FROM categories WHERE id = $1', [categoryId]);
   if (!category) throw new HttpError(400, 'Choose a category from the catalog.');
 
   let current;
   if (id) {
-    [current] = await sql.query('SELECT image FROM fabrics WHERE id = $1 AND revision = $2', [id, readRevision(body)]);
+    [current] = await sql.query('SELECT image FROM fabrics WHERE id = $1 AND revision = $2', [id, revision]);
     if (!current) throw new HttpError(409, 'This fabric has changed. Reload the dashboard and try again.');
-  } else if (photo === undefined) {
-    throw new HttpError(400, 'Upload a fabric photo.');
   }
-  const uploaded = photo === undefined ? null : await storePhoto(photo);
+  const uploaded = photo === undefined ? null : (await put('fabrics/' + randomUUID() + '.webp', await preparePhoto(photo), {
+    access: 'public', contentType: 'image/webp', cacheControlMaxAge: 31536000,
+  })).url;
   const values = [name, description, categoryId, priceKobo, unit, uploaded || current.image, published, tags];
   const [item] = id
     ? await sql.query([
       'UPDATE fabrics SET name = $1, description = $2, category_id = $3, price_kobo = $4, unit = $5,',
       'image = $6, published = $7, tags = $8, revision = revision + 1 WHERE id = $9 AND revision = $10 RETURNING', fabricFields,
-    ].join(' '), [...values, id, body.revision])
+    ].join(' '), [...values, id, revision])
     : await sql.query([
       'INSERT INTO fabrics (name, description, category_id, price_kobo, unit, image, published, tags, id)',
       'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING', fabricFields,

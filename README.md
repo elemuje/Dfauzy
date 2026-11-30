@@ -27,3 +27,15 @@ The setup script creates the schema and restores missing starter categories. It 
 Keep the file private and delete it after setup. The code expires after seven days. To recover a forgotten password, run the same command with a new file path followed by --reset. That operation replaces the old password and revokes active sessions.
 
 The logo comes from the graphic supplied by the business. The homepage batik photograph was resized for the web and is displayed with a responsive crop. [Adam Jones, Kente (Batik) Cloth in Market, Kumasi, Ghana](https://commons.wikimedia.org/wiki/File:Kente_(Batik)_Cloth_in_Market_-_Kumasi_-_Ghana_(4755541241).jpg) · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+
+## Google Drive storage
+
+The storefront can store its catalogue, fabric photos and admin state in a private Google Drive folder. Google Apps Script runs as the folder's owner. Its `drive.file` scope allows access to files created by the script. The website runs on Vercel.
+
+1. Run `node scripts/prepare-drive.js /path/to/private/output` once. Keep the generated files and `.env.drive.local` private.
+2. In the intended owner's Google account, create a standalone [Apps Script project](https://script.google.com/home/projects/create). Paste the generated private code into `Code.gs`. In Project Settings, show the `appsscript.json` manifest and replace its content with the generated manifest. Save both files.
+3. Use **Deploy → New deployment → Web app**. Select **Me** under **Execute as** and **Anyone** under **Who has access**. Authorize the app's access and copy the Web app URL ending in `/exec`. The Drive files are private. The web app checks a server-held signature before each operation.
+4. Set `DFAUZY_DRIVE_WEB_APP` to the deployed URL in `.env.drive.local`. Keep `DFAUZY_DRIVE_KEY` from preparation. Run `node --env-file=.env.production.local --env-file=.env.drive.local scripts/migrate-drive.js --copy`. It copies existing catalogue records, photos, and admin state, then verifies the copy. It preserves the source.
+5. Set `DFAUZY_DRIVE_WEB_APP` and `DFAUZY_DRIVE_KEY` in the linked Vercel environment. Set `CATALOG_STORAGE=drive` only after validating a deployment with the Drive connection and checking the source catalogue and admin state against the copy. Pause admin edits from the final copy through deployment.
+
+Apply changes through the dashboard. The private catalogue file includes hashed admin credentials and sessions. Keep the Drive folder and Apps Script project private. The storefront checks admin access before serving draft photos.

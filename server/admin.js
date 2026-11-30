@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { database } from './db.js';
+import { driveCall, usingDrive } from './drive.js';
 import { HttpError } from './http.js';
 
 const deriveKey = promisify(scrypt);
@@ -31,6 +32,7 @@ function setCookie(res, token, age) {
 export async function hasSession(req) {
   const hash = sessionHash(req);
   if (!hash) return false;
+  if (usingDrive()) return driveCall('hasSession', { hash });
   const rows = await database().query(
     'SELECT 1 FROM admin_sessions WHERE token_hash = $1 AND expires_at > now()', [hash],
   );
@@ -42,14 +44,14 @@ export async function requireAdmin(req) {
 }
 
 export async function accountStatus(req) {
+  if (usingDrive()) return driveCall('accountStatus', { hash: sessionHash(req) });
   if (await hasSession(req)) return { signedIn: true, needsSetup: false };
   const [account] = await database().query('SELECT password_hash IS NULL AS "needsSetup" FROM admin_account WHERE id = 1');
   return { signedIn: false, needsSetup: account?.needsSetup ?? true };
 }
 
 async function limitAttempts(req) {
-  const address = (process.env.VERCEL ? req.headers['x-vercel-forwarded-for'] : req.socket.remoteAddress) || 'unknown';
-  const key = digest(String(address).split(',')[0].trim());
+  const key = clientAddress(req);
   const sql = database();
   const [, [record]] = await sql.transaction([
     sql.query('DELETE FROM admin_attempts WHERE window_until <= now() AND address <> $1', [key]),
@@ -61,24 +63,68 @@ async function limitAttempts(req) {
       'RETURNING attempts',
     ].join(' '), [key]),
   ]);
-  if (record.attempts > 12) throw new HttpError(429, 'Too many attempts. Try again in 15 minutes.');
+  if (record.attempts > 12) rejectAttempts();
   return key;
+}
+
+function rejectAttempts() {
+  throw new HttpError(429, 'Too many attempts. Try again in 15 minutes.');
+}
+
+function clientAddress(req) {
+  const address = (process.env.VERCEL ? req.headers['x-vercel-forwarded-for'] : req.socket.remoteAddress) || 'unknown';
+  return digest(String(address).split(',')[0].trim());
+}
+
+async function driveSignIn(req, res, { password, setupCode, action }) {
+  const address = clientAddress(req);
+  const { allowed, passwordHash } = await driveCall('adminAttempt', { address });
+  if (!allowed) rejectAttempts();
+
+  const token = randomBytes(32).toString('base64url');
+  const session = { hash: digest(token), expires: Date.now() + sessionSeconds * 1000 };
+  if (action === 'setup') {
+    const code = validateSetup(password, setupCode);
+    const salt = randomBytes(16).toString('hex');
+    const hash = salt + ':' + await hashPassword(password, salt);
+    await driveCall('adminSetup', { address, setupHash: digest(code), passwordHash: hash, session });
+  } else {
+    await checkPassword(password, passwordHash);
+    await driveCall('adminLogin', { address, passwordHash, session });
+  }
+  setCookie(res, token, sessionSeconds);
+  return { signedIn: true, needsSetup: false };
+}
+
+function validateSetup(password, setupCode) {
+  if (password.length < 12) throw new HttpError(400, 'Choose a password with at least 12 characters.');
+  if (typeof setupCode !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(setupCode.trim())) {
+    throw new HttpError(400, 'Enter the one-time setup code.');
+  }
+  return setupCode.trim();
+}
+
+async function checkPassword(password, passwordHash) {
+  const [salt, expected] = (passwordHash || ':').split(':');
+  const hash = await hashPassword(password, salt || 'dfauzy-admin-login');
+  if (!/^[a-f0-9]{128}$/.test(expected || '') ||
+      !timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(expected, 'hex'))) {
+    throw new HttpError(401, 'The admin password is incorrect.');
+  }
 }
 
 export async function signIn(req, res, { password, setupCode, action }) {
   if (typeof password !== 'string' || password.length < 1 || password.length > 128) {
     throw new HttpError(400, 'Enter your admin password.');
   }
+  if (usingDrive()) return driveSignIn(req, res, { password, setupCode, action });
   const address = await limitAttempts(req);
   const sql = database();
   const token = randomBytes(32).toString('base64url');
   const expires = new Date(Date.now() + sessionSeconds * 1000).toISOString();
 
   if (action === 'setup') {
-    if (password.length < 12) throw new HttpError(400, 'Choose a password with at least 12 characters.');
-    if (typeof setupCode !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(setupCode.trim())) {
-      throw new HttpError(400, 'Enter the one-time setup code.');
-    }
+    const code = validateSetup(password, setupCode);
     const salt = randomBytes(16).toString('hex');
     const hash = salt + ':' + await hashPassword(password, salt);
     const rows = await sql.query([
@@ -86,15 +132,11 @@ export async function signIn(req, res, { password, setupCode, action }) {
       'UPDATE admin_account SET password_hash = $1, setup_hash = NULL, setup_expires = NULL',
       'WHERE id = 1 AND password_hash IS NULL AND setup_hash = $2 AND setup_expires > now() RETURNING id',
       ') INSERT INTO admin_sessions (token_hash, expires_at) SELECT $3, $4 FROM activated RETURNING token_hash',
-    ].join(' '), [hash, digest(setupCode.trim()), digest(token), expires]);
+    ].join(' '), [hash, digest(code), digest(token), expires]);
     if (!rows.length) throw new HttpError(401, 'This setup code is invalid or has expired.');
   } else {
     const [account] = await sql.query('SELECT password_hash FROM admin_account WHERE id = 1');
-    const [salt, expected] = (account?.password_hash || ':').split(':');
-    const hash = await hashPassword(password, salt || 'dfauzy-admin-login');
-    if (!expected || !timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(expected, 'hex'))) {
-      throw new HttpError(401, 'The admin password is incorrect.');
-    }
+    await checkPassword(password, account?.password_hash);
     const rows = await sql.query([
       'INSERT INTO admin_sessions (token_hash, expires_at)',
       'SELECT $1, $2 FROM admin_account WHERE id = 1 AND password_hash = $3 RETURNING token_hash',
@@ -116,7 +158,10 @@ export async function signIn(req, res, { password, setupCode, action }) {
 
 export async function signOut(req, res) {
   const hash = sessionHash(req);
-  if (hash) await database().query('DELETE FROM admin_sessions WHERE token_hash = $1', [hash]);
+  if (hash) {
+    if (usingDrive()) await driveCall('adminLogout', { hash });
+    else await database().query('DELETE FROM admin_sessions WHERE token_hash = $1', [hash]);
+  }
   setCookie(res, '', 0);
   return { signedIn: false, needsSetup: false };
 }
