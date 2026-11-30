@@ -74,57 +74,46 @@ img { max-width: 100%; display: block; }
 .nav-cart > span { min-width: 1.35rem; border-radius: 999px; padding: .1rem .28rem; background: #f0d69e; color: var(--brand-strong); font-size: .75rem; }
 
 .intro {
+  position: relative;
+  isolation: isolate;
   overflow: hidden;
-  display: grid;
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
-  min-height: 208px;
+  display: flex;
+  align-items: center;
+  min-height: 194px;
   margin-top: clamp(.9rem, 2.5vw, 1.8rem);
   border-radius: 18px;
-  background: linear-gradient(115deg, #173b31, #235647);
+  background: var(--brand-strong);
   color: #fff9ea;
 }
-.intro-copy { align-self: center; padding: 1.35rem clamp(1rem, 3.3vw, 2.8rem); }
+.intro-copy { position: relative; z-index: 1; width: 62%; padding: clamp(1.2rem, 2.5vw, 1.65rem) clamp(1rem, 3.3vw, 2.8rem); }
 .intro .eyebrow { color: var(--gold); }
-.intro h1 { font-size: clamp(2.25rem, 4.3vw, 3.05rem); letter-spacing: -.052em; }
-.intro h1 em { display: block; color: #f4dbad; font-weight: 500; }
+.intro h1 { font-size: clamp(2rem, 4.3vw, 3rem); letter-spacing: -.05em; }
+.intro h1 em { display: block; margin-top: .22em; color: #f4dbad; font-size: .59em; font-weight: 500; line-height: 1.22; letter-spacing: -.024em; }
 .intro-copy > p:not(.eyebrow) { margin-top: .6rem; color: #eff0e4; font-size: clamp(.86rem, 1.35vw, 1.02rem); }
-.intro-slideshow { position: relative; isolation: isolate; min-width: 0; border-left: 1px solid #e3cb9569; background: #33554b; }
-.intro-slideshow-fallback { background: #33554b url('/images/west-african-fabrics-mobile.webp') center / cover; }
-.intro-slide { position: absolute; inset: 0; opacity: 0; transition: opacity .45s ease; }
-.intro-slide.is-active { z-index: 1; opacity: 1; }
-.intro-slide img { width: 100%; height: 100%; object-fit: cover; }
-.intro-slide::after {
+.intro-photo { position: absolute; inset: 0 0 0 auto; width: 42%; height: 100%; object-fit: cover; object-position: center 49%; }
+.intro::after {
   content: '';
   position: absolute;
-  inset: 0;
-  background: linear-gradient(0deg, #071c16d9, transparent 55%);
+  inset: 0 31% 0 auto;
+  width: 12%;
+  background: linear-gradient(90deg, var(--brand-strong) 10%, transparent);
   pointer-events: none;
 }
-.intro-slide figcaption {
-  position: absolute;
-  z-index: 1;
-  bottom: 1.15rem;
-  left: 1rem;
-  right: 9.6rem;
-  color: white;
-  font-size: .9rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-.intro-slide-controls { position: absolute; z-index: 2; right: .7rem; bottom: .7rem; display: flex; gap: .2rem; }
-.intro-slide-controls button {
+.intro-link {
   display: grid;
+  position: absolute;
+  right: .2rem;
+  bottom: .7rem;
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid #ffffff80;
   border-radius: 50%;
-  background: #12372bdc;
-  color: #fff9ea;
-  transition: background .16s;
+  background: var(--gold);
+  color: var(--brand-strong);
+  transition: background .16s, transform .16s;
 }
-.intro-slide-controls button:hover { background: #295b49; }
-.intro-slide-controls button:focus-visible { outline-color: white; outline-offset: -4px; }
+.intro-link:hover { background: #ffdf9f; transform: translateY(2px); }
+.intro-link:focus-visible { outline-color: white; }
 
 .trade-enquiry {
   display: flex;
@@ -326,6 +315,9 @@ small { color: var(--muted); font-size: .8rem; font-weight: 400; }
 
 @media (max-width: 790px) {
   .container { width: calc(100% - 36px); }
+  .intro-copy { width: 70%; padding-right: 3rem; }
+  .intro-photo { width: 34%; }
+  .intro::after { right: 23%; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-layout:has(.editor) { grid-template-columns: minmax(0, 1fr); }
   .admin-layout .editor { order: -1; }
@@ -340,13 +332,13 @@ small { color: var(--muted); font-size: .8rem; font-weight: 400; }
   .nav-catalogue { font-size: .82rem; }
   .nav-whatsapp, .nav-cart { padding: .5rem .61rem; font-size: .81rem; }
   .nav-catalogue { display: none; }
-  .intro { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); min-height: 163px; border-radius: 13px; }
-  .intro-copy { padding: 1rem .55rem 1rem .8rem; }
+  .intro { min-height: 152px; border-radius: 13px; }
+  .intro-copy { width: 73%; padding: .8rem .55rem .8rem .8rem; }
   .intro .eyebrow { font-size: .6rem; letter-spacing: .075em; }
-  .intro h1 { font-size: clamp(1.55rem, 6.35vw, 2.2rem); }
-  .intro-slide figcaption { bottom: 3rem; left: .5rem; right: .5rem; font-size: .76rem; }
-  .intro-slide-controls { right: 50%; bottom: .35rem; transform: translateX(50%); }
-  .intro-slide-controls button { width: 36px; height: 36px; }
+  .intro h1 { font-size: clamp(1.3rem, 6.3vw, 2.08rem); }
+  .intro h1 em { font-size: max(.98rem, .63em); text-wrap: balance; }
+  .intro-link { display: none; }
+  .intro::after { right: 18%; width: 17%; }
   .trade-enquiry { align-items: stretch; flex-direction: column; }
   .trade-enquiry > .button { align-self: flex-start; }
   .shop-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -365,7 +357,6 @@ small { color: var(--muted); font-size: .8rem; font-weight: 400; }
   .container { width: calc(100% - 24px); }
   .nav-links { gap: .43rem; }
   .nav-whatsapp svg { display: none; }
-  .intro h1 { font-size: 1.42rem; }
   .cart-item { gap: .42rem; }
   .cart-item img { width: 44px; height: 44px; }
   .shop-controls { gap: .49rem; }

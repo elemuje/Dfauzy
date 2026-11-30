@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Facebook, Instagram, MapPin, MessageCircle, Music2, Phone, Search, ShoppingBag } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Facebook, Instagram, MapPin, MessageCircle, Music2, Phone, Search, ShoppingBag } from 'lucide-react';
 import Cart, { readCart, storeCart } from './Cart.jsx';
 import FabricFinder from './FabricFinder.jsx';
-import FabricSlideshow from './FabricSlideshow.jsx';
 import { catalogRequest, formatPrice, whatsappLink, whatsappProductLink } from './catalog.js';
 
 const brand = '/images/dfauzy-logo.webp';
@@ -46,15 +45,16 @@ function Navigation({ cartCount, openCart }) {
   );
 }
 
-function StoreIntro({ fabrics }) {
+function StoreIntro() {
   return (
     <section className="container intro" aria-labelledby="store-title">
       <div className="intro-copy">
         <p className="eyebrow">Wholesale &amp; retail in Osogbo</p>
-        <h1 id="store-title">Fabrics for <em>every occasion.</em></h1>
+        <h1 id="store-title">Welcome to Dfabrics, <em>Fabrics for Everyone for Every Occasions</em></h1>
         <p>Shop Ankara, lace, voile and more.</p>
+        <a className="intro-link" href="#shop" aria-label="Explore our fabrics"><ArrowDownRight size={20} aria-hidden="true" /></a>
       </div>
-      <FabricSlideshow fabrics={fabrics} />
+      <img className="intro-photo" src="/images/west-african-fabrics-mobile.webp" alt="Colourful West African batik fabrics" width="740" height="518" fetchPriority="high" />
     </section>
   );
 }
@@ -340,7 +340,7 @@ export default function App() {
       <Navigation cartCount={cartCount} openCart={() => { setCartOpen(true); setCartNotice(''); }} />
       {cartNotice && <div className="cart-notice" role="status">{cartNotice}</div>}
       <main id="main">
-        <StoreIntro fabrics={catalog.fabrics} />
+        <StoreIntro />
         <TradeEnquiry />
         <FabricCatalog catalog={catalog} failed={failed} reload={reload} addToCart={addToCart} />
       </main>
