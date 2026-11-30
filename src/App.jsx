@@ -1,793 +1,284 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Menu,
-  X,
-  MessageCircle,
-  Phone,
-  MapPin,
-  Mail,
-  Instagram,
-  Facebook,
-  Globe,
-  ChevronDown,
-  ArrowRight,
-  ShoppingBag,
-  Truck,
-  Award,
-  Users,
-  Star,
-} from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Facebook, Instagram, MapPin, Menu, MessageCircle, Phone, X } from 'lucide-react';
+import FabricFinder from './FabricFinder.jsx';
+import { catalogRequest, formatPrice, whatsappLink } from './catalog.js';
 
-/* ── Data ─────────────────────────────────────────────────── */
-const fabricCategories = [
-  { name: 'Lace',              image: '/images/lace_gen.jpg',     description: 'Intricate patterns, delicate weight' },
-  { name: 'Swiss Voile',       image: '/images/voile_gen.jpg',    description: 'Crisp, breathable, elegant' },
-  { name: 'Ankara',            image: '/images/ankara_gen.jpg',   description: 'Vibrant motifs, rich color depth' },
-  { name: 'Cashmere',          image: '/images/cashmere_gen.jpg', description: 'Cloud-soft warmth' },
-  { name: 'Damask',            image: '/images/damask_gen.jpg',   description: 'Woven texture, formal luxury' },
-  { name: 'Senator Materials', image: '/images/senator_gen.jpg',  description: 'Structured, polished' },
-  { name: 'Adire',             image: '/images/adire_gen.jpg',    description: 'Hand-influenced patterns' },
-  { name: 'Kampala',           image: '/images/kampala_gen.jpg',  description: 'Heritage craft fabric' },
+const brand = '/images/dfauzy-logo.webp';
+const whatsapp = whatsappLink('Hello D’fauzy Fabrics, I’m interested in your fabrics.');
+const wholesale = whatsappLink('Hello D’fauzy Fabrics, I’d like to enquire about wholesale fabrics.');
+const facebook = 'https://www.facebook.com/DFauzyFabrics';
+const links = [
+  { label: 'Collections', href: '#collections' },
+  { label: 'Shop fabrics', href: '#shop' },
+  { label: 'Wholesale', href: '#wholesale' },
+  { label: 'Our shop', href: '#about' },
 ];
 
-const whyChooseUs = [
-  { icon: ShoppingBag, title: 'Wholesale & Retail',   description: 'Flexible ordering options for all needs' },
-  { icon: Award,       title: 'Affordable Prices',    description: 'Premium quality at competitive rates' },
-  { icon: Star,        title: 'High Quality Fabrics', description: 'Carefully curated selection' },
-  { icon: Truck,       title: 'Worldwide Shipping',   description: 'Nationwide & international delivery' },
-  { icon: Users,       title: 'Trusted Brand',        description: 'Years of excellence in fabric trade' },
-];
+function Navigation() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const toggle = useRef(null);
 
-const testimonials = [
-  { name: 'Amina K.',      text: "The quality of their lace fabrics is unmatched. My customers always come back for more!", location: 'Lagos' },
-  { name: 'Chief Oladipo', text: "D'fauzy Fabrics has been my go-to for senator materials. Excellent service.",              location: 'Abuja' },
-  { name: 'Mrs. Ngozi',    text: "Fast delivery and the Ankara prints are always vibrant and authentic.",                     location: 'Port Harcourt' },
-];
-
-const WHATSAPP = 'https://wa.me/2347015425936?text=Hello%20I%20am%20interested%20in%20your%20fabrics';
-
-/* ── App ─────────────────────────────────────────────────── */
-export default function App() {
-  const [isMenuOpen,    setIsMenuOpen]    = useState(false);
-  const [isScrolled,    setIsScrolled]    = useState(false);
-  const [activeSection, setActiveSection] = useState('home');
-
-  const heroRef         = useRef(null);
-  const aboutRef        = useRef(null);
-  const categoriesRef   = useRef(null);
-  const interactiveRef  = useRef(null);
-  const orderRef        = useRef(null);
-  const whyUsRef        = useRef(null);
-  const ceoRef          = useRef(null);
-  const testimonialsRef = useRef(null);
-  const contactRef      = useRef(null);
-
-  useEffect(() => {
-    const sections = [
-      { id: 'home',         ref: heroRef },
-      { id: 'about',        ref: aboutRef },
-      { id: 'categories',   ref: categoriesRef },
-      { id: 'interactive',  ref: interactiveRef },
-      { id: 'order',        ref: orderRef },
-      { id: 'why-us',       ref: whyUsRef },
-      { id: 'ceo',          ref: ceoRef },
-      { id: 'testimonials', ref: testimonialsRef },
-      { id: 'contact',      ref: contactRef },
-    ];
-
-    const onScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-      for (const s of sections) {
-        const el = s.ref.current;
-        if (el) {
-          const { top, bottom } = el.getBoundingClientRect();
-          if (top <= 100 && bottom >= 100) { setActiveSection(s.id); break; }
-        }
-      }
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  const scrollTo = (ref) => {
-    ref.current?.scrollIntoView({ behavior: 'smooth' });
-    setIsMenuOpen(false);
-  };
-
-  const navItems = [
-    { label: 'About',       ref: aboutRef,      id: 'about' },
-    { label: 'Collections', ref: categoriesRef, id: 'categories' },
-    { label: 'Order',       ref: orderRef,      id: 'order' },
-    { label: 'Why Us',      ref: whyUsRef,      id: 'why-us' },
-    { label: 'Contact',     ref: contactRef,    id: 'contact' },
-  ];
+  function closeOnEscape(event) {
+    if (event.key === 'Escape' && menuOpen) {
+      setMenuOpen(false);
+      toggle.current?.focus();
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-near-black text-cream font-body overflow-x-hidden">
-      <div className="grain-overlay" />
-
-      {/* ══════════════════════════════════════════
-          NAVIGATION
-      ══════════════════════════════════════════ */}
-      <nav
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-          isScrolled ? 'bg-near-black/90 backdrop-blur-md shadow-lg py-3' : 'bg-transparent py-5'
-        }`}
-      >
-        <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-20">
-          <div className="flex items-center justify-between">
-            <button
-              onClick={() => scrollTo(heroRef)}
-              className="font-display text-2xl sm:text-3xl font-bold text-gold tracking-wide hover:opacity-80 transition-opacity"
-            >
-              D'fauzy
-            </button>
-
-            <div className="hidden lg:flex items-center gap-8">
-              {navItems.map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => scrollTo(item.ref)}
-                  className={`text-sm font-medium tracking-wider uppercase underline-animate transition-colors ${
-                    activeSection === item.id ? 'text-gold' : 'text-cream/80 hover:text-cream'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-              <a
-                href={WHATSAPP}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-gold text-near-black px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-gold-light transition-colors btn-press flex items-center gap-2"
-              >
-                <MessageCircle className="w-4 h-4" />
-                Order on WhatsApp
-              </a>
-            </div>
-
-            <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="lg:hidden text-cream p-2"
-              aria-label="Toggle menu"
-            >
-              {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
-          </div>
+    <header className="store-header" onKeyDown={closeOnEscape}>
+      <div className="announcement"><span>Wholesale &amp; retail fabrics</span><span className="announcement-dot" aria-hidden="true" /><span>Osogbo, Nigeria</span></div>
+      <nav className="container navigation" aria-label="Main navigation">
+        <a href="#top" className="brand" onClick={() => setMenuOpen(false)}><img src={brand} alt="D’Fauzy Ventures" width="615" height="194" /></a>
+        <button className="menu-toggle" type="button" ref={toggle} aria-expanded={menuOpen} aria-controls="store-menu" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? <X size={24} /> : <Menu size={24} />}
+        </button>
+        <div id="store-menu" className={'nav-links' + (menuOpen ? ' is-open' : '')}>
+          {links.map(({ href, label }) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>)}
+          <a className="mobile-whatsapp" href={whatsapp} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)}>Chat on WhatsApp</a>
         </div>
+        <a className="button nav-whatsapp" href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle size={17} /> WhatsApp</a>
+      </nav>
+    </header>
+  );
+}
 
-        {isMenuOpen && (
-          <div className="lg:hidden absolute top-full left-0 right-0 bg-near-black/95 backdrop-blur-md border-t border-cream/10 animate-fade-in">
-            <div className="px-4 py-6 space-y-4">
-              {navItems.map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => scrollTo(item.ref)}
-                  className="block w-full text-left text-cream/80 hover:text-gold py-2 text-lg font-medium transition-colors"
-                >
-                  {item.label}
-                </button>
-              ))}
-              <a
-                href={WHATSAPP}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 bg-gold text-near-black px-5 py-3 rounded-full font-semibold mt-4 justify-center"
-              >
-                <MessageCircle className="w-5 h-5" />
-                Order on WhatsApp
-              </a>
-            </div>
+function FabricCatalog({ catalog, failed, categoryId, setCategoryId, shopHeading }) {
+  const { categories, fabrics } = catalog;
+  const category = categories.find((item) => item.id === categoryId);
+  const visible = category ? fabrics.filter((fabric) => fabric.categoryId === category.id) : fabrics;
+  const enquiry = category ? whatsappLink('Hello D’fauzy Fabrics, I’m interested in your ' + category.name + ' collection.') : whatsapp;
+
+  return (
+    <section className="shop section-space" id="shop" aria-labelledby="shop-title">
+      <div className="container">
+        <div className="section-heading shop-heading">
+          <div>
+            <p className="eyebrow">The catalogue</p>
+            <h2 id="shop-title" tabIndex="-1" ref={shopHeading}>Shop fabrics</h2>
+          </div>
+          {categories.length > 0 && (
+            <label className="shop-filter">
+              <span id="shop-category-label">Category</span>
+              <select aria-labelledby="shop-category-label" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+                <option value="">All categories</option>
+                {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+        {visible.length ? (
+          <div className="product-grid">
+            {visible.map((fabric) => {
+              const group = categories.find((item) => item.id === fabric.categoryId);
+              const price = formatPrice(fabric.priceKobo);
+              const message = 'Hello D’fauzy Fabrics, I’m interested in ' + fabric.name + (group ? ' (' + group.name + ')' : '') +
+                (fabric.priceKobo === null ? '. Could you share the price?' : ', listed at ' + price + ' / ' + fabric.unit + '. Is it available?');
+              return (
+                <article key={fabric.id} className="product-card">
+                  <img src={fabric.image} alt={fabric.name} loading="lazy" width="600" height="530" />
+                  <div className="product-info">
+                    <p className="eyebrow">{group?.name}</p>
+                    <h3>{fabric.name}</h3>
+                    {fabric.tags?.length > 0 && (
+                      <ul className="product-tags" aria-label="Fabric tags">
+                        {fabric.tags.map((tag) => <li key={tag}>{tag}</li>)}
+                      </ul>
+                    )}
+                    {fabric.description && <p className="product-description">{fabric.description}</p>}
+                    <p className="product-price">{price}{fabric.priceKobo !== null && <span> / {fabric.unit}</span>}</p>
+                    <a href={whatsappLink(message)} className="text-link" target="_blank" rel="noreferrer" aria-label={'Enquire about ' + fabric.name + ' on WhatsApp'}>
+                      Enquire on WhatsApp <ArrowUpRight size={16} />
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="shop-empty" aria-live="polite">
+            <p>{failed ? 'The catalogue is temporarily unavailable.' : catalog.loading ? 'Loading fabrics…' : category ? 'No ' + category.name + ' fabrics are listed online yet.' : 'No fabrics are listed online yet.'}</p>
+            {!catalog.loading && <a href={enquiry} className="text-link" target="_blank" rel="noreferrer">Ask what’s in stock <ArrowUpRight size={17} /></a>}
           </div>
         )}
-      </nav>
-
-      {/* ══════════════════════════════════════════
-          1. HERO
-      ══════════════════════════════════════════ */}
-      <section
-        ref={heroRef}
-        id="home"
-        className="relative h-screen max-h-[700px] sm:max-h-[800px] lg:min-h-screen lg:max-h-none flex items-center justify-center overflow-hidden"
-      >
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: 'url(/images/hero_fabric.jpg)' }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-b from-near-black/70 via-near-black/50 to-near-black/90" />
-        </div>
-
-        <div className="relative z-10 text-center px-5 sm:px-8 lg:px-12 max-w-4xl mx-auto pt-16 sm:pt-20">
-          <p
-            className="text-gold text-xs sm:text-sm font-semibold tracking-widest uppercase mb-3 animate-fade-in"
-            style={{ animationDelay: '0.1s' }}
-          >
-            Welcome To
-          </p>
-          <h1 className="font-display text-3xl sm:text-5xl lg:text-7xl font-bold text-cream mb-4 sm:mb-5 leading-tight animate-fade-in-up">
-            D'fauzy <span className="text-gold">Fabrics</span>
-          </h1>
-          <p
-            className="text-sm sm:text-lg text-cream/70 mb-6 sm:mb-8 max-w-xl mx-auto animate-fade-in-up"
-            style={{ animationDelay: '0.2s' }}
-          >
-            Premium fabrics for every occasion — Lace, Ankara, Cashmere &amp; more. Shipped worldwide.
-          </p>
-          <div
-            className="flex flex-col xs:flex-row items-center justify-center gap-3 animate-fade-in-up"
-            style={{ animationDelay: '0.35s' }}
-          >
-            <a
-              href={WHATSAPP}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full xs:w-auto bg-gold text-near-black px-6 py-3 sm:px-8 sm:py-4 rounded-full text-sm sm:text-base font-semibold hover:bg-gold-light transition-all btn-press flex items-center justify-center gap-2 shadow-gold animate-pulse-glow"
-            >
-              <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
-              Chat on WhatsApp
-            </a>
-            <button
-              onClick={() => scrollTo(categoriesRef)}
-              className="w-full xs:w-auto border border-cream/30 text-cream px-6 py-3 sm:px-8 sm:py-4 rounded-full text-sm sm:text-base font-medium hover:bg-cream/10 transition-all btn-press flex items-center justify-center gap-2"
-            >
-              View Collections
-              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 animate-float">
-          <button onClick={() => scrollTo(aboutRef)} className="text-cream/40 hover:text-gold transition-colors">
-            <ChevronDown className="w-6 h-6 sm:w-8 sm:h-8" />
-          </button>
-        </div>
-      </section>
-
-      {/* Marquee ticker */}
-      <div className="bg-gold/10 border-y border-gold/20 py-3 overflow-hidden">
-        <div className="marquee-track flex gap-12 items-center whitespace-nowrap">
-          {[...Array(3)].map((_, pass) =>
-            ['Lace', 'Swiss Voile', 'Ankara', 'Cashmere', 'Damask', 'Senator Materials', 'Adire', 'Kampala', 'Worldwide Shipping', 'Wholesale & Retail'].map((name) => (
-              <span key={`${pass}-${name}`} className="flex items-center gap-3 text-gold text-xs sm:text-sm font-semibold tracking-widest uppercase">
-                <span className="w-1.5 h-1.5 rounded-full bg-gold inline-block flex-shrink-0" />
-                {name}
-              </span>
-            ))
-          )}
-        </div>
-      </div>
-
-      {/* ══════════════════════════════════════════
-          2. ABOUT US
-      ══════════════════════════════════════════ */}
-      <section ref={aboutRef} id="about" className="relative py-20 sm:py-28 lg:py-32 bg-near-black">
-        <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-20">
-          <div className="max-w-4xl mx-auto text-center">
-            <span className="text-gold text-sm font-semibold tracking-widest uppercase mb-4 block">About Us</span>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-cream mb-8">
-              Your Trusted Fabric Partner
-            </h2>
-            <p className="text-lg sm:text-xl text-cream/70 leading-relaxed mb-10">
-              Are you looking to start a fabric business or buy for personal use at the cheapest price ever?
-              Slide into our DM and let's have a deal. We specialize in wholesale and retail of both male and
-              female fabrics, bringing you the finest selection from around the world.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-              <a
-                href={WHATSAPP}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-gold text-near-black px-8 py-4 rounded-full text-base font-semibold hover:bg-gold-light transition-all btn-press flex items-center gap-3"
-              >
-                <MessageCircle className="w-5 h-5" />
-                Start a Conversation
-              </a>
-              <div className="flex items-center gap-2 text-cream/60">
-                <Globe className="w-5 h-5 text-gold" />
-                <span>We ship worldwide</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════
-          3. OUR COLLECTIONS
-      ══════════════════════════════════════════ */}
-      <section ref={categoriesRef} id="categories" className="relative py-20 sm:py-28 lg:py-32 bg-near-black">
-        <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-20">
-          <div className="text-center mb-16">
-            <span className="text-gold text-sm font-semibold tracking-widest uppercase mb-4 block">Our Collections</span>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-cream mb-4">
-              Fabric Categories
-            </h2>
-            <p className="text-cream/60 max-w-2xl mx-auto">
-              Discover our curated selection of premium fabrics for every occasion
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {fabricCategories.map((category, index) => (
-              <div
-                key={category.name}
-                className="group relative rounded-3xl overflow-hidden card-hover cursor-pointer"
-                style={{ animationDelay: `${index * 0.1}s` }}
-              >
-                <div className="aspect-[3/4] img-zoom">
-                  <img src={category.image} alt={category.name} className="w-full h-full object-cover" loading="lazy" />
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-near-black via-near-black/30 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
-                <div className="absolute bottom-0 left-0 right-0 p-6">
-                  <span className="text-gold text-xs font-semibold tracking-widest uppercase mb-2 block">Collection</span>
-                  <h3 className="font-display text-xl sm:text-2xl font-bold text-cream mb-1">{category.name}</h3>
-                  <p className="text-cream/60 text-sm">{category.description}</p>
-                </div>
-                <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="absolute inset-0 z-10" aria-label={`View ${category.name} collection`} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════
-          4. INTERACTIVE — FABRIC FINDER QUIZ
-      ══════════════════════════════════════════ */}
-      <div ref={interactiveRef} id="interactive">
-        <FabricFinderSection whatsapp={WHATSAPP} />
-      </div>
-
-      {/* ══════════════════════════════════════════
-          5. QUICK ORDER — PLACE AN ENQUIRY
-      ══════════════════════════════════════════ */}
-      <div ref={orderRef} id="order">
-        <OrderFormSection whatsapp={WHATSAPP} />
-      </div>
-
-      {/* ══════════════════════════════════════════
-          6. WHY US
-      ══════════════════════════════════════════ */}
-      <section ref={whyUsRef} id="why-us" className="relative py-20 sm:py-28 lg:py-32 bg-near-black">
-        <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-20">
-          <div className="text-center mb-16">
-            <span className="text-gold text-sm font-semibold tracking-widest uppercase mb-4 block">Why Us</span>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-cream mb-4">
-              Why Choose D'fauzy Fabrics
-            </h2>
-            <p className="text-cream/60 max-w-2xl mx-auto">
-              We go the extra mile to ensure you get the best fabric experience
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
-            {whyChooseUs.map((item) => (
-              <div key={item.title} className="bg-cream/5 rounded-3xl p-6 text-center card-hover border border-cream/5">
-                <div className="w-14 h-14 bg-gold/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <item.icon className="w-7 h-7 text-gold" />
-                </div>
-                <h3 className="font-display text-lg font-bold text-cream mb-2">{item.title}</h3>
-                <p className="text-cream/60 text-sm">{item.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════
-          7. MEET THE CEO
-      ══════════════════════════════════════════ */}
-      <section ref={ceoRef} id="ceo" className="relative py-20 sm:py-28 lg:py-32 bg-near-black">
-        <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-20">
-          <div className="max-w-5xl mx-auto">
-            <div className="text-center mb-12">
-              <span className="text-gold text-sm font-semibold tracking-widest uppercase mb-4 block">Meet the CEO</span>
-              <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-cream">
-                The Face Behind D'fauzy
-              </h2>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-8 sm:gap-12 items-start sm:items-center">
-              <div className="relative flex-shrink-0 mx-auto sm:mx-0">
-                <div className="w-44 h-56 sm:w-52 sm:h-64 lg:w-64 lg:h-80 rounded-2xl overflow-hidden shadow-luxury">
-                  <img
-                    src="/images/ceo_new.jpg"
-                    alt="Alhaja Folake Fauziat Olaniyan"
-                    className="w-full h-full object-cover object-top"
-                  />
-                </div>
-                <div className="absolute -bottom-4 -right-4 w-20 h-20 bg-gold/20 rounded-full blur-2xl" />
-                <div className="absolute -top-4 -left-4 w-16 h-16 bg-gold/10 rounded-full blur-xl" />
-              </div>
-              <div className="flex-1 text-center sm:text-left">
-                <h3 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-cream mb-2 leading-tight">
-                  Alhaja Folake<br />
-                  <span className="text-gold">Fauziat Olaniyan</span>
-                </h3>
-                <p className="text-cream/50 text-sm mb-4">CEO, Dfauzy Fabrics &amp; More</p>
-                <p className="text-cream/70 text-sm sm:text-base leading-relaxed mb-6">
-                  I deal in wholesale and retail of both male and female fabrics.
-                  With years of experience in the textile industry, I am committed
-                  to bringing you the finest fabrics at the most competitive prices.
-                  Your satisfaction is my priority.
-                </p>
-                <a
-                  href={WHATSAPP}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex bg-gold text-near-black px-5 py-2.5 rounded-full text-sm font-semibold hover:bg-gold-light transition-all btn-press items-center gap-2"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  Connect on WhatsApp
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════
-          8. CERTIFICATION BADGE STRIP
-      ══════════════════════════════════════════ */}
-      <section className="py-10 sm:py-14 bg-cream/[0.02] border-y border-cream/5">
-        <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-20">
-          <p className="text-center text-cream/40 text-xs tracking-widest uppercase mb-8">Trusted · Verified · Established</p>
-          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-            {[
-              { icon: '🏛️', title: 'CAC Registered',        sub: 'Corporate Affairs Commission' },
-              { icon: '📦', title: 'Wholesale Licensed',     sub: 'Bulk orders welcome' },
-              { icon: '🚚', title: 'Worldwide Shipping',     sub: 'Nigeria & International' },
-              { icon: '⭐', title: '10+ Years in Business',  sub: 'Est. 2014, Osogbo' },
-              { icon: '🔒', title: 'Secure Transactions',    sub: 'Safe & trusted payments' },
-              { icon: '✅', title: '100% Authentic Fabrics', sub: 'Quality guaranteed' },
-            ].map((badge) => (
-              <div
-                key={badge.title}
-                className="flex items-center gap-3 bg-cream/5 border border-cream/10 rounded-2xl px-4 py-3 sm:px-5 sm:py-4 hover:border-gold/30 hover:bg-gold/5 transition-all"
-              >
-                <span className="text-2xl leading-none">{badge.icon}</span>
-                <div>
-                  <p className="text-cream text-xs sm:text-sm font-semibold leading-tight">{badge.title}</p>
-                  <p className="text-cream/40 text-[10px] sm:text-xs leading-tight">{badge.sub}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════
-          9. TESTIMONIALS
-      ══════════════════════════════════════════ */}
-      <section ref={testimonialsRef} id="testimonials" className="relative py-20 sm:py-28 lg:py-32 bg-near-black">
-        <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-20">
-          <div className="text-center mb-16">
-            <span className="text-gold text-sm font-semibold tracking-widest uppercase mb-4 block">Testimonials</span>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-cream mb-4">
-              What Our Customers Say
-            </h2>
-          </div>
-          <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-            {testimonials.map((t, i) => (
-              <div key={i} className="bg-cream/5 rounded-3xl p-8 border border-cream/5 card-hover">
-                <div className="flex items-center gap-1 mb-4">
-                  {[...Array(5)].map((_, j) => <Star key={j} className="w-4 h-4 fill-gold text-gold" />)}
-                </div>
-                <p className="text-cream/80 mb-6 italic">"{t.text}"</p>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gold/20 rounded-full flex items-center justify-center">
-                    <span className="text-gold font-semibold text-sm">{t.name[0]}</span>
-                  </div>
-                  <div>
-                    <p className="text-cream font-semibold text-sm">{t.name}</p>
-                    <p className="text-cream/50 text-xs">{t.location}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════
-          10. CONTACT — GET IN TOUCH
-      ══════════════════════════════════════════ */}
-      <section ref={contactRef} id="contact" className="relative py-20 sm:py-28 lg:py-32 bg-cocoa">
-        <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-20">
-          <div className="max-w-4xl mx-auto text-center">
-            <span className="text-gold text-sm font-semibold tracking-widest uppercase mb-4 block">Get in Touch</span>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-cream mb-4">
-              Ready to Order?
-            </h2>
-            <p className="text-cream/70 text-lg mb-10">We ship worldwide. Reply within hours.</p>
-
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
-              <a
-                href={WHATSAPP}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-gold text-near-black px-8 py-4 rounded-full text-base font-semibold hover:bg-gold-light transition-all btn-press flex items-center gap-3 shadow-gold animate-pulse-glow"
-              >
-                <MessageCircle className="w-5 h-5" />
-                Chat on WhatsApp
-              </a>
-              <a
-                href="tel:+2347015425936"
-                className="border border-cream/30 text-cream px-8 py-4 rounded-full text-base font-medium hover:bg-cream/10 transition-all btn-press flex items-center gap-3"
-              >
-                <Phone className="w-5 h-5" />
-                Request a Call
-              </a>
-            </div>
-
-            <div className="grid sm:grid-cols-3 gap-6 max-w-3xl mx-auto">
-              <div className="flex flex-col items-center gap-3">
-                <div className="w-12 h-12 bg-cream/10 rounded-full flex items-center justify-center">
-                  <MapPin className="w-5 h-5 text-gold" />
-                </div>
-                <p className="text-cream/80 text-sm text-center">
-                  Opposite Bovas Petrol Station,<br />Lameco, Osogbo, Osun State, Nigeria
-                </p>
-              </div>
-              <div className="flex flex-col items-center gap-3">
-                <div className="w-12 h-12 bg-cream/10 rounded-full flex items-center justify-center">
-                  <Phone className="w-5 h-5 text-gold" />
-                </div>
-                <p className="text-cream/80 text-sm">+234 701 542 5936</p>
-              </div>
-              <div className="flex flex-col items-center gap-3">
-                <div className="w-12 h-12 bg-cream/10 rounded-full flex items-center justify-center">
-                  <Mail className="w-5 h-5 text-gold" />
-                </div>
-                <a href="mailto:dfauzyventures@gmail.com" className="text-cream/80 text-sm hover:text-gold transition-colors">
-                  dfauzyventures@gmail.com
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════
-          11. FOOTER
-      ══════════════════════════════════════════ */}
-      <footer className="relative py-12 bg-near-black border-t border-cream/5">
-        <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-20">
-          <div className="max-w-6xl mx-auto">
-            <div className="grid md:grid-cols-4 gap-10 mb-10">
-              <div className="md:col-span-2">
-                <h3 className="font-display text-3xl font-bold text-gold mb-3">D'fauzy</h3>
-                <p className="text-cream/60 mb-4 max-w-md">
-                  Premium fabrics for elegance, style, and affordability.
-                  Your trusted partner in wholesale and retail fabric business.
-                </p>
-                <div className="flex items-center gap-2 text-gold">
-                  <Globe className="w-5 h-5" />
-                  <span className="text-sm font-medium">We ship worldwide</span>
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-cream font-semibold mb-4">Quick Links</h4>
-                <ul className="space-y-2">
-                  {[
-                    { label: 'About Us',    ref: aboutRef },
-                    { label: 'Collections', ref: categoriesRef },
-                    { label: 'Quick Order', ref: orderRef },
-                    { label: 'Why Us',      ref: whyUsRef },
-                    { label: 'Contact',     ref: contactRef },
-                  ].map((item) => (
-                    <li key={item.label}>
-                      <button onClick={() => scrollTo(item.ref)} className="text-cream/60 hover:text-gold transition-colors text-sm">
-                        {item.label}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <h4 className="text-cream font-semibold mb-4">Connect With Us</h4>
-                <div className="flex gap-3">
-                  <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="w-10 h-10 bg-gold/20 rounded-full flex items-center justify-center hover:bg-gold/30 transition-colors" aria-label="WhatsApp">
-                    <MessageCircle className="w-5 h-5 text-gold" />
-                  </a>
-                  <a href="https://instagram.com/dfauzyfabrics" target="_blank" rel="noopener noreferrer" className="w-10 h-10 bg-cream/10 rounded-full flex items-center justify-center hover:bg-cream/20 transition-colors" aria-label="Instagram">
-                    <Instagram className="w-5 h-5 text-cream" />
-                  </a>
-                  <a href="https://www.facebook.com/share/1acNN17A5s/" target="_blank" rel="noopener noreferrer" className="w-10 h-10 bg-cream/10 rounded-full flex items-center justify-center hover:bg-cream/20 transition-colors" aria-label="Facebook">
-                    <Facebook className="w-5 h-5 text-cream" />
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-8 border-t border-cream/5 text-center">
-              <p className="text-cream/40 text-sm">© {new Date().getFullYear()} D'fauzy Fabrics. All rights reserved.</p>
-            </div>
-          </div>
-        </div>
-      </footer>
-
-      {/* Floating WhatsApp */}
-      <a
-        href={WHATSAPP}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-gold rounded-full flex items-center justify-center shadow-luxury hover:shadow-luxury-hover hover:scale-110 transition-all animate-pulse-glow"
-        aria-label="Chat on WhatsApp"
-      >
-        <MessageCircle className="w-7 h-7 text-near-black" />
-      </a>
-    </div>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════
-   FABRIC FINDER QUIZ
-═══════════════════════════════════════════════════════════ */
-const quizSteps = [
-  { question: 'What is the occasion?',    options: ['Wedding / Event', 'Everyday Wear', 'Office / Corporate', 'Gift / Business'] },
-  { question: 'Who is the fabric for?',   options: ['Women', 'Men', 'Both / Unisex', 'Not sure yet'] },
-  { question: 'What feel do you prefer?', options: ['Light & Airy', 'Rich & Structured', 'Soft & Warm', 'Bold & Colourful'] },
-];
-
-const quizResults = {
-  'Wedding / Event-Women-Light & Airy':             { fabric: 'Swiss Voile',       desc: 'Perfect for bridal and event attire — crisp, elegant, and effortlessly graceful.' },
-  'Wedding / Event-Women-Rich & Structured':        { fabric: 'Lace',              desc: 'Classic and romantic. Our lace is the go-to for weddings and formal occasions.' },
-  'Wedding / Event-Men-Rich & Structured':          { fabric: 'Senator Materials', desc: 'Tailored and commanding — the fabric of choice for men at events.' },
-  'Wedding / Event-Men-Bold & Colourful':           { fabric: 'Ankara',            desc: 'Make a statement at any event with vivid Ankara prints.' },
-  'Everyday Wear-Women-Light & Airy':               { fabric: 'Swiss Voile',       desc: 'Breathable and beautiful for daily wear in warm climates.' },
-  'Everyday Wear-Women-Bold & Colourful':           { fabric: 'Ankara',            desc: 'Ankara brings everyday life to life with colour and culture.' },
-  'Everyday Wear-Men-Rich & Structured':            { fabric: 'Damask',            desc: 'Structured and refined for everyday elegance.' },
-  'Office / Corporate-Men-Rich & Structured':       { fabric: 'Senator Materials', desc: 'Sharp and professional — commands respect in any boardroom.' },
-  'Office / Corporate-Women-Light & Airy':          { fabric: 'Swiss Voile',       desc: 'Professional, polished, and comfortable through long days.' },
-  'Gift / Business-Both / Unisex-Bold & Colourful': { fabric: 'Ankara',            desc: 'A vibrant, thoughtful gift that celebrates heritage and style.' },
-};
-
-function getResult(answers) {
-  const key = answers.join('-');
-  if (quizResults[key]) return quizResults[key];
-  const feel = answers[2];
-  if (feel === 'Soft & Warm')       return { fabric: 'Cashmere', desc: 'Cloud-soft and luxurious — nothing beats cashmere for warmth and comfort.' };
-  if (feel === 'Bold & Colourful')  return { fabric: 'Adire',    desc: 'Hand-influenced patterns with deep cultural roots — bold and unforgettable.' };
-  if (feel === 'Rich & Structured') return { fabric: 'Damask',   desc: 'Woven texture and formal luxury — ideal for any structured look.' };
-  return { fabric: 'Lace', desc: 'A timeless classic that works for almost any occasion.' };
-}
-
-function FabricFinderSection({ whatsapp }) {
-  const [step, setStep]       = useState(0);
-  const [answers, setAnswers] = useState([]);
-  const [result, setResult]   = useState(null);
-
-  const choose = (option) => {
-    const next = [...answers, option];
-    if (step < quizSteps.length - 1) { setAnswers(next); setStep(step + 1); }
-    else { setAnswers(next); setResult(getResult(next)); }
-  };
-
-  const reset = () => { setStep(0); setAnswers([]); setResult(null); };
-
-  const waLink = result
-    ? `${whatsapp.split('?')[0]}?text=Hello%20I%20am%20interested%20in%20${encodeURIComponent(result.fabric)}%20fabric`
-    : whatsapp;
-
-  return (
-    <section className="relative py-20 sm:py-28 bg-near-black">
-      <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-20">
-        <div className="max-w-2xl mx-auto text-center">
-          <span className="text-gold text-sm font-semibold tracking-widest uppercase mb-4 block">Interactive</span>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-cream mb-3">Find Your Perfect Fabric</h2>
-          <p className="text-cream/60 mb-10">Answer 3 quick questions and we'll match you to the right material.</p>
-
-          {!result ? (
-            <div className="bg-cream/5 border border-cream/10 rounded-3xl p-6 sm:p-10">
-              <div className="flex justify-center gap-2 mb-8">
-                {quizSteps.map((_, i) => (
-                  <span key={i} className={`w-2 h-2 rounded-full transition-all duration-300 ${i < step ? 'bg-gold' : i === step ? 'bg-gold scale-125' : 'bg-cream/20'}`} />
-                ))}
-              </div>
-              <p className="font-display text-xl sm:text-2xl text-cream mb-6">{quizSteps[step].question}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {quizSteps[step].options.map((opt) => (
-                  <button key={opt} onClick={() => choose(opt)} className="border border-cream/20 text-cream/80 hover:border-gold hover:text-gold hover:bg-gold/5 px-5 py-4 rounded-2xl text-sm font-medium transition-all text-left btn-press">
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              {step > 0 && <button onClick={reset} className="mt-6 text-cream/40 hover:text-cream/70 text-xs transition-colors">← Start over</button>}
-            </div>
-          ) : (
-            <div className="bg-cream/5 border border-gold/30 rounded-3xl p-6 sm:p-10 animate-fade-in">
-              <div className="w-16 h-16 bg-gold/20 rounded-full flex items-center justify-center mx-auto mb-5">
-                <Star className="w-8 h-8 text-gold fill-gold" />
-              </div>
-              <p className="text-gold text-sm font-semibold tracking-widest uppercase mb-2">Your Match</p>
-              <h3 className="font-display text-3xl sm:text-4xl font-bold text-cream mb-4">{result.fabric}</h3>
-              <p className="text-cream/70 mb-8 max-w-md mx-auto">{result.desc}</p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                <a href={waLink} target="_blank" rel="noopener noreferrer" className="bg-gold text-near-black px-7 py-3 rounded-full text-sm font-semibold hover:bg-gold-light transition-all btn-press flex items-center gap-2">
-                  <MessageCircle className="w-4 h-4" />
-                  Order {result.fabric}
-                </a>
-                <button onClick={reset} className="border border-cream/30 text-cream/70 px-7 py-3 rounded-full text-sm font-medium hover:bg-cream/10 transition-all btn-press">
-                  Try again
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
       </div>
     </section>
   );
 }
 
-/* ═══════════════════════════════════════════════════════════
-   WHATSAPP ORDER FORM
-═══════════════════════════════════════════════════════════ */
-function OrderFormSection({ whatsapp }) {
-  const [form, setForm] = useState({ name: '', fabric: '', qty: '', notes: '' });
-  const [sent, setSent] = useState(false);
-
-  const fabricOptions = ['Lace', 'Swiss Voile', 'Ankara', 'Cashmere', 'Damask', 'Senator Materials', 'Adire', 'Kampala', 'Other'];
-  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-
-  const submit = () => {
-    const msg = [
-      `Hello D'fauzy Fabrics! 👋`,
-      `Name: ${form.name}`,
-      `Fabric: ${form.fabric}`,
-      form.qty   ? `Quantity/Yards: ${form.qty}` : '',
-      form.notes ? `Notes: ${form.notes}`         : '',
-      `\nPlease let me know availability and pricing. Thank you!`,
+function Enquiry({ categories }) {
+  function openWhatsApp(event) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const note = data.get('notes').trim();
+    const quantity = data.get('quantity').trim();
+    const text = [
+      'Hello D’fauzy Fabrics!',
+      'Name: ' + data.get('name').trim(),
+      'Fabric: ' + data.get('fabric'),
+      quantity && 'Quantity: ' + quantity,
+      note && 'Notes: ' + note,
+      'Please let me know the availability and price. Thank you!',
     ].filter(Boolean).join('\n');
-    window.open(`${whatsapp.split('?')[0]}?text=${encodeURIComponent(msg)}`, '_blank');
-    setSent(true);
-    setTimeout(() => setSent(false), 4000);
-  };
-
-  const valid = form.name.trim() && form.fabric;
+    window.open(whatsappLink(text), '_blank', 'noopener,noreferrer');
+  }
 
   return (
-    <section className="relative py-20 sm:py-28 bg-cream/[0.03]">
-      <div className="w-full px-4 sm:px-6 lg:px-12 xl:px-20">
-        <div className="max-w-xl mx-auto">
-          <div className="text-center mb-10">
-            <span className="text-gold text-sm font-semibold tracking-widest uppercase mb-4 block">Quick Order</span>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-cream mb-3">Place an Enquiry</h2>
-            <p className="text-cream/60">Fill the form and we'll open WhatsApp with your details pre-filled.</p>
-          </div>
+    <section id="order" className="container section-space enquiry">
+      <div>
+        <p className="eyebrow">Quick order</p>
+        <h2>Place an enquiry</h2>
+        <p>Tell us what you’re looking for. We’ll open WhatsApp with your details ready to send.</p>
+      </div>
+      <form className="enquiry-form" onSubmit={openWhatsApp}>
+        <label>Name <input name="name" autoComplete="name" required maxLength="100" /></label>
+        <label><span id="enquiry-fabric-label">Fabric</span>
+          <select aria-labelledby="enquiry-fabric-label" name="fabric" required defaultValue="">
+            <option disabled value="">Choose a category</option>
+            {categories.map(({ id, name }) => <option key={id}>{name}</option>)}
+            <option>Other fabric</option>
+          </select>
+        </label>
+        <label>Quantity <input name="quantity" placeholder="e.g. 5 yards" maxLength="100" /></label>
+        <label>Notes <textarea name="notes" rows="2" maxLength="450" /></label>
+        <button type="submit" className="button button-primary">Open WhatsApp <MessageCircle size={17} /></button>
+      </form>
+    </section>
+  );
+}
 
-          <div className="bg-cream/5 border border-cream/10 rounded-3xl p-6 sm:p-8 space-y-4">
-            <div>
-              <label className="block text-cream/60 text-xs tracking-widest uppercase mb-1.5">Your Name *</label>
-              <input type="text" name="name" value={form.name} onChange={change} placeholder="e.g. Mrs. Adaeze"
-                className="w-full bg-near-black border border-cream/15 hover:border-cream/30 focus:border-gold focus:outline-none rounded-xl px-4 py-3 text-cream placeholder:text-cream/30 text-sm transition-colors" />
-            </div>
-            <div>
-              <label className="block text-cream/60 text-xs tracking-widest uppercase mb-1.5">Fabric Type *</label>
-              <select name="fabric" value={form.fabric} onChange={change}
-                className="w-full bg-near-black border border-cream/15 hover:border-cream/30 focus:border-gold focus:outline-none rounded-xl px-4 py-3 text-cream text-sm transition-colors appearance-none">
-                <option value="">Select a fabric…</option>
-                {fabricOptions.map((f) => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-cream/60 text-xs tracking-widest uppercase mb-1.5">Quantity / Yards</label>
-              <input type="text" name="qty" value={form.qty} onChange={change} placeholder="e.g. 6 yards, 2 pieces"
-                className="w-full bg-near-black border border-cream/15 hover:border-cream/30 focus:border-gold focus:outline-none rounded-xl px-4 py-3 text-cream placeholder:text-cream/30 text-sm transition-colors" />
-            </div>
-            <div>
-              <label className="block text-cream/60 text-xs tracking-widest uppercase mb-1.5">Additional Notes</label>
-              <textarea name="notes" value={form.notes} onChange={change} rows={3} placeholder="Colour preference, occasion, budget…"
-                className="w-full bg-near-black border border-cream/15 hover:border-cream/30 focus:border-gold focus:outline-none rounded-xl px-4 py-3 text-cream placeholder:text-cream/30 text-sm transition-colors resize-none" />
-            </div>
-            <button onClick={submit} disabled={!valid}
-              className="w-full bg-gold text-near-black py-4 rounded-xl text-sm font-semibold hover:bg-gold-light transition-all btn-press flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
-              <MessageCircle className="w-4 h-4" />
-              {sent ? 'Opening WhatsApp…' : 'Send Enquiry on WhatsApp'}
-            </button>
-            <p className="text-center text-cream/30 text-xs">This opens WhatsApp with your details pre-filled — no data is stored.</p>
+function Footer() {
+  return (
+    <footer className="store-footer" id="contact">
+      <div className="container">
+        <div className="footer-grid">
+          <div>
+            <a href="#top" className="brand footer-brand"><img src={brand} alt="D’Fauzy Ventures" width="615" height="194" /></a>
+            <p>Wholesale and retail fabrics from Osogbo, Nigeria.</p>
+          </div>
+          <div>
+            <h3>Explore</h3>
+            <a href="#collections">Collections</a>
+            <a href="#fabric-finder">Fabric finder</a>
+            <a href="#order">Quick order</a>
+            <a href="/admin">Admin dashboard</a>
+          </div>
+          <div>
+            <h3>Get in touch</h3>
+            <a href="tel:+2347015425936">+234 701 542 5936</a>
+            <a href="mailto:dfauzyventures@gmail.com">dfauzyventures@gmail.com</a>
+            <a href={whatsapp} target="_blank" rel="noreferrer">Chat on WhatsApp <ArrowUpRight size={14} /></a>
+          </div>
+          <div>
+            <h3>Follow D’fauzy</h3>
+            <a href={facebook} target="_blank" rel="noreferrer"><Facebook size={15} /> Facebook</a>
+            <a href="https://www.tiktok.com/@dfauzy_fabrics" target="_blank" rel="noreferrer">TikTok <ArrowUpRight size={14} /></a>
+            <a href="https://instagram.com/dfauzyfabrics" target="_blank" rel="noreferrer"><Instagram size={15} /> Instagram</a>
           </div>
         </div>
+        <p className="footer-bottom">© {new Date().getFullYear()} D’fauzy Fabrics</p>
       </div>
-    </section>
+    </footer>
+  );
+}
+
+export default function App() {
+  const [catalog, setCatalog] = useState({ categories: [], fabrics: [], loading: true });
+  const [failed, setFailed] = useState(false);
+  const [categoryId, setCategoryId] = useState('');
+  const shopHeading = useRef(null);
+  useEffect(() => {
+    const request = new AbortController();
+    catalogRequest({ signal: request.signal }).then(setCatalog).catch((error) => {
+      if (error.name === 'AbortError') return;
+      setFailed(true);
+      setCatalog({ categories: [], fabrics: [] });
+    });
+    return () => request.abort();
+  }, []);
+
+  function showCategory(id) {
+    setCategoryId(id);
+    shopHeading.current?.focus({ preventScroll: true });
+  }
+
+  return (
+    <div id="top">
+      <a className="skip-link" href="#main">Skip to content</a>
+      <Navigation />
+      <main id="main">
+        <section className="hero">
+          <div className="container hero-grid">
+            <div className="hero-copy">
+              <p className="eyebrow">D’fauzy Fabrics</p>
+              <h1>Premium fabrics.<br /><em>Timeless elegance.</em></h1>
+              <p>Discover colourful Ankara, occasion fabrics and everyday favourites. Shop by the piece or source in bulk from our Osogbo fabric store.</p>
+              <div className="actions">
+                <a className="button button-primary" href="#collections">Explore the collections <ArrowDown size={17} /></a>
+                <a className="button button-outline" href="#wholesale">Shop wholesale <ArrowUpRight size={17} /></a>
+              </div>
+            </div>
+            <figure className="hero-photo">
+              <picture>
+                <source media="(max-width: 760px)" srcSet="/images/west-african-fabrics-mobile.webp" />
+                <img src="/images/west-african-fabrics.webp" alt="Rows of folded West African batik fabrics with colourful geometric and floral designs" width="1200" height="1260" fetchPriority="high" />
+              </picture>
+              <figcaption>
+                <a href="https://commons.wikimedia.org/wiki/File:Kente_(Batik)_Cloth_in_Market_-_Kumasi_-_Ghana_(4755541241).jpg" target="_blank" rel="noreferrer">Photo by Adam Jones</a>
+                <span aria-hidden="true">·</span>
+                <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noreferrer">CC BY-SA 2.0</a>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+        <section className="container section-space collections" id="collections">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Browse the collections</p>
+              <h2>Shop by category</h2>
+            </div>
+            <p>Find a fabric for the occasion or stock up for your business.</p>
+          </div>
+          {catalog.categories.length ? (
+            <div className="category-grid">
+              {catalog.categories.map(({ id, name, description }) => (
+                <a className="category-card" key={id} href="#shop" onClick={() => showCategory(id)}>
+                  <div><h3>{name}</h3>{description && <p>{description}</p>}</div>
+                  <ArrowUpRight size={19} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          ) : <p aria-live="polite">{catalog.loading ? 'Loading collections…' : 'Collections are temporarily unavailable.'}</p>}
+        </section>
+        <FabricCatalog {...{ catalog, failed, categoryId, setCategoryId, shopHeading }} />
+        <section id="wholesale" className="wholesale">
+          <div className="container wholesale-inner">
+            <div>
+              <p className="eyebrow">For resellers &amp; bulk buyers</p>
+              <h2>Source fabrics wholesale</h2>
+              <p>Tell us which fabrics you need and the quantities you’re looking for. We’ll confirm availability and discuss pricing with you.</p>
+            </div>
+            <a className="button button-light" href={wholesale} target="_blank" rel="noreferrer">Request a bulk quote <ArrowUpRight size={18} /></a>
+          </div>
+        </section>
+        <section id="about" className="container section-space about">
+          <div>
+            <p className="eyebrow">Visit our shop</p>
+            <h2>Find us in Osogbo</h2>
+            <p>Founded by Alhaja Folake Fauziat Olaniyan, D’fauzy Fabrics supplies materials for personal projects, occasions, and businesses.</p>
+          </div>
+          <div className="shop-address">
+            <address><MapPin size={19} /> Opposite Bovas Petrol Station, Lameco, Osogbo, Osun State</address>
+            <div className="actions">
+              <a className="text-link" href="https://www.google.com/maps/search/?api=1&query=Bovas%20Petrol%20Station%20Lameco%20Osogbo" target="_blank" rel="noreferrer">Get directions <ArrowUpRight size={17} /></a>
+              <a className="text-link" href="tel:+2347015425936"><Phone size={17} /> Call the shop</a>
+            </div>
+          </div>
+        </section>
+        <FabricFinder />
+        <Enquiry categories={catalog.categories} />
+      </main>
+      <Footer />
+    </div>
   );
 }

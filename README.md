@@ -1,63 +1,29 @@
 # D'fauzy Fabrics
 
-Premium fabric e-commerce landing page built with Vite + React + Tailwind CSS.
+The React storefront lists published fabrics from the shared catalog. Customers can filter by category, view the selling price in naira and enquire through WhatsApp.
 
-## Tech Stack
+## Manage the catalog
 
-- **Vite 5** — lightning-fast dev server & build
-- **React 18** — UI
-- **Tailwind CSS 3** — utility-first styling
-- **Lucide React** — icons
+1. Open the storefront's /admin page.
+2. On first use, enter the one-time setup code and set an admin password.
+3. In **Categories**, add or edit the names and descriptions used on the storefront.
+4. In **Fabrics**, enter a name, choose a category, and add optional comma-separated tags. Upload a JPEG, PNG or WebP photo and set a price and selling unit. Leave the price blank to display **Price on request**.
+5. Turn on **Show on the website** and save when the listing is ready. Turn it off to take a fabric off the public catalog.
 
-## Getting Started
+## Local development and Vercel
 
-```bash
-npm install
-npm run dev
-```
+Use Node.js 20.19 or later. Run npm ci, then use npm run dev to start the storefront and API together. npm run build generates the storefront assets. In Vercel, the two API endpoints run as Node.js Functions.
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+Connect a Neon Postgres database (DATABASE_URL) and a public Vercel Blob store (BLOB_READ_WRITE_TOKEN) to the project. Use a separate database for development. To use an explicit database for local testing, set CATALOG_DATABASE_URL in .env.development.local. Keep environment files out of Git.
 
-## Build
+Initialize the database after adding the database connection to .env.local:
 
-```bash
-npm run build   # outputs to /dist
-npm run preview # preview production build locally
-```
+    node --env-file=.env.local scripts/setup-db.js
 
-## Deploy to Vercel
+The setup script creates the schema and restores missing starter categories. It leaves existing edits intact. To generate a one-time admin setup code, give the script a path to a new file outside the repo:
 
-1. Push this repo to GitHub.
-2. Go to [vercel.com](https://vercel.com) → **New Project** → import your repo.
-3. Vercel auto-detects Vite — just click **Deploy**. No extra config needed.
+    node --env-file=.env.local scripts/setup-db.js ../admin-setup.txt
 
-## Deploy to GitHub Pages (alternative)
+Keep the file private and delete it after setup. The code expires after seven days. To recover a forgotten password, run the same command with a new file path followed by --reset. That operation replaces the old password and revokes active sessions.
 
-Add `"base": "/your-repo-name/"` to `vite.config.js` if hosting on a subpath, then run:
-
-```bash
-npm run build
-# push /dist to the gh-pages branch
-```
-
-## Project Structure
-
-```
-dfauzy-fabrics/
-├── public/
-│   └── images/          # All fabric & CEO photos
-├── src/
-│   ├── App.jsx          # Main page component
-│   ├── main.jsx         # React entry point
-│   └── index.css        # Tailwind + custom CSS
-├── index.html
-├── vite.config.js
-├── tailwind.config.js
-├── postcss.config.js
-└── package.json
-```
-
-## Contact
-
-WhatsApp: +234 701 542 5936  
-Email: dfauzyventures@gmail.com
+The logo comes from the graphic supplied by the business. The homepage batik photograph was resized for the web and is displayed with a responsive crop. [Adam Jones, Kente (Batik) Cloth in Market, Kumasi, Ghana](https://commons.wikimedia.org/wiki/File:Kente_(Batik)_Cloth_in_Market_-_Kumasi_-_Ghana_(4755541241).jpg) · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)

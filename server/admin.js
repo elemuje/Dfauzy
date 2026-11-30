@@ -1,0 +1,122 @@
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+import { database } from './db.js';
+import { HttpError } from './http.js';
+
+const deriveKey = promisify(scrypt);
+const cookieName = 'dfauzy_admin';
+const sessionSeconds = 12 * 60 * 60;
+
+export function digest(value) {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+async function hashPassword(password, salt) {
+  const key = await deriveKey(password, salt, 64, { N: 32768, maxmem: 64 * 1024 * 1024 });
+  return key.toString('hex');
+}
+
+function sessionHash(req) {
+  const cookie = req.headers.cookie?.split(';').map((part) => part.trim())
+    .find((part) => part.startsWith(cookieName + '='));
+  const token = cookie?.slice(cookieName.length + 1);
+  return /^[A-Za-z0-9_-]{43}$/.test(token || '') ? digest(token) : null;
+}
+
+function setCookie(res, token, age) {
+  const secure = process.env.VERCEL || process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.setHeader('Set-Cookie', cookieName + '=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + age + secure);
+}
+
+export async function hasSession(req) {
+  const hash = sessionHash(req);
+  if (!hash) return false;
+  const rows = await database().query(
+    'SELECT 1 FROM admin_sessions WHERE token_hash = $1 AND expires_at > now()', [hash],
+  );
+  return rows.length > 0;
+}
+
+export async function requireAdmin(req) {
+  if (!(await hasSession(req))) throw new HttpError(401, 'Sign in to manage the catalog.');
+}
+
+export async function accountStatus(req) {
+  if (await hasSession(req)) return { signedIn: true, needsSetup: false };
+  const [account] = await database().query('SELECT password_hash IS NULL AS "needsSetup" FROM admin_account WHERE id = 1');
+  return { signedIn: false, needsSetup: account?.needsSetup ?? true };
+}
+
+async function limitAttempts(req) {
+  const address = (process.env.VERCEL ? req.headers['x-vercel-forwarded-for'] : req.socket.remoteAddress) || 'unknown';
+  const key = digest(String(address).split(',')[0].trim());
+  const sql = database();
+  const [, [record]] = await sql.transaction([
+    sql.query('DELETE FROM admin_attempts WHERE window_until <= now() AND address <> $1', [key]),
+    sql.query([
+      "INSERT INTO admin_attempts VALUES ($1, 1, now() + interval '15 minutes')",
+      'ON CONFLICT (address) DO UPDATE SET',
+      'attempts = CASE WHEN admin_attempts.window_until <= now() THEN 1 ELSE admin_attempts.attempts + 1 END,',
+      "window_until = CASE WHEN admin_attempts.window_until <= now() THEN now() + interval '15 minutes' ELSE admin_attempts.window_until END",
+      'RETURNING attempts',
+    ].join(' '), [key]),
+  ]);
+  if (record.attempts > 12) throw new HttpError(429, 'Too many attempts. Try again in 15 minutes.');
+  return key;
+}
+
+export async function signIn(req, res, { password, setupCode, action }) {
+  if (typeof password !== 'string' || password.length < 1 || password.length > 128) {
+    throw new HttpError(400, 'Enter your admin password.');
+  }
+  const address = await limitAttempts(req);
+  const sql = database();
+  const token = randomBytes(32).toString('base64url');
+  const expires = new Date(Date.now() + sessionSeconds * 1000).toISOString();
+
+  if (action === 'setup') {
+    if (password.length < 12) throw new HttpError(400, 'Choose a password with at least 12 characters.');
+    if (typeof setupCode !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(setupCode.trim())) {
+      throw new HttpError(400, 'Enter the one-time setup code.');
+    }
+    const salt = randomBytes(16).toString('hex');
+    const hash = salt + ':' + await hashPassword(password, salt);
+    const rows = await sql.query([
+      'WITH activated AS (',
+      'UPDATE admin_account SET password_hash = $1, setup_hash = NULL, setup_expires = NULL',
+      'WHERE id = 1 AND password_hash IS NULL AND setup_hash = $2 AND setup_expires > now() RETURNING id',
+      ') INSERT INTO admin_sessions (token_hash, expires_at) SELECT $3, $4 FROM activated RETURNING token_hash',
+    ].join(' '), [hash, digest(setupCode.trim()), digest(token), expires]);
+    if (!rows.length) throw new HttpError(401, 'This setup code is invalid or has expired.');
+  } else {
+    const [account] = await sql.query('SELECT password_hash FROM admin_account WHERE id = 1');
+    const [salt, expected] = (account?.password_hash || ':').split(':');
+    const hash = await hashPassword(password, salt || 'dfauzy-admin-login');
+    if (!expected || !timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(expected, 'hex'))) {
+      throw new HttpError(401, 'The admin password is incorrect.');
+    }
+    const rows = await sql.query([
+      'INSERT INTO admin_sessions (token_hash, expires_at)',
+      'SELECT $1, $2 FROM admin_account WHERE id = 1 AND password_hash = $3 RETURNING token_hash',
+    ].join(' '), [digest(token), expires, account.password_hash]);
+    if (!rows.length) throw new HttpError(401, 'Sign in again.');
+  }
+
+  setCookie(res, token, sessionSeconds);
+  try {
+    await sql.transaction([
+      sql.query('DELETE FROM admin_attempts WHERE address = $1', [address]),
+      sql.query('DELETE FROM admin_sessions WHERE expires_at <= now()'),
+    ]);
+  } catch (error) {
+    console.error('Admin session cleanup failed', error.code || error.name);
+  }
+  return { signedIn: true, needsSetup: false };
+}
+
+export async function signOut(req, res) {
+  const hash = sessionHash(req);
+  if (hash) await database().query('DELETE FROM admin_sessions WHERE token_hash = $1', [hash]);
+  setCookie(res, '', 0);
+  return { signedIn: false, needsSetup: false };
+}

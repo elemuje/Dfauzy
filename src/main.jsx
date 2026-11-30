@@ -1,10 +1,15 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
 import './index.css'
+
+const isAdmin = /^\/admin\/?$/.test(window.location.pathname)
+const Page = React.lazy(() => isAdmin ? import('./Admin.jsx') : import('./App.jsx'))
+if (isAdmin) document.title = 'Fabric Dashboard | D’fauzy Fabrics'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <React.Suspense fallback={null}>
+      <Page />
+    </React.Suspense>
   </React.StrictMode>,
 )

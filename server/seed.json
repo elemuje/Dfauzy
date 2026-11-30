@@ -1,0 +1,10 @@
+[
+  { "id": "lace", "name": "Lace", "description": "Intricate patterns for special occasions" },
+  { "id": "swiss-voile", "name": "Swiss Voile", "description": "Crisp, breathable and light" },
+  { "id": "ankara", "name": "Ankara", "description": "Vibrant motifs with rich colour" },
+  { "id": "cashmere", "name": "Cashmere", "description": "Soft fabric with a smooth finish" },
+  { "id": "damask", "name": "Damask", "description": "Woven patterns with a formal finish" },
+  { "id": "senator-materials", "name": "Senator Materials", "description": "Structured fabric for a polished look" },
+  { "id": "adire", "name": "Adire", "description": "Distinctive resist-dyed patterns" },
+  { "id": "kampala", "name": "Kampala", "description": "Bold patterns inspired by a textile tradition" }
+]
