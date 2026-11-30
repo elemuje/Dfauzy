@@ -76,7 +76,7 @@ function clientAddress(req) {
   return digest(String(address).split(',')[0].trim());
 }
 
-async function driveSignIn(req, res, { password, setupCode, action }) {
+async function driveSignIn(req, res, { password, setupCode, action, emailMatches }) {
   const address = clientAddress(req);
   const { allowed, passwordHash } = await driveCall('adminAttempt', { address });
   if (!allowed) rejectAttempts();
@@ -84,47 +84,54 @@ async function driveSignIn(req, res, { password, setupCode, action }) {
   const token = randomBytes(32).toString('base64url');
   const session = { hash: digest(token), expires: Date.now() + sessionSeconds * 1000 };
   if (action === 'setup') {
-    const code = validateSetup(password, setupCode);
+    const code = validateSetup(password, setupCode, emailMatches);
     const salt = randomBytes(16).toString('hex');
     const hash = salt + ':' + await hashPassword(password, salt);
     await driveCall('adminSetup', { address, setupHash: digest(code), passwordHash: hash, session });
   } else {
-    await checkPassword(password, passwordHash);
+    await checkCredentials(password, passwordHash, emailMatches);
     await driveCall('adminLogin', { address, passwordHash, session });
   }
   setCookie(res, token, sessionSeconds);
   return { signedIn: true, needsSetup: false };
 }
 
-function validateSetup(password, setupCode) {
+function validateSetup(password, setupCode, emailMatches) {
   if (password.length < 12) throw new HttpError(400, 'Choose a password with at least 12 characters.');
   if (typeof setupCode !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(setupCode.trim())) {
     throw new HttpError(400, 'Enter the one-time setup code.');
   }
+  if (!emailMatches) throw new HttpError(401, 'The email or setup code is incorrect.');
   return setupCode.trim();
 }
 
-async function checkPassword(password, passwordHash) {
+async function checkCredentials(password, passwordHash, emailMatches) {
   const [salt, expected] = (passwordHash || ':').split(':');
   const hash = await hashPassword(password, salt || 'dfauzy-admin-login');
-  if (!/^[a-f0-9]{128}$/.test(expected || '') ||
-      !timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(expected, 'hex'))) {
-    throw new HttpError(401, 'The admin password is incorrect.');
+  const passwordMatches = /^[a-f0-9]{128}$/.test(expected || '') &&
+    timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(expected, 'hex'));
+  if (!emailMatches || !passwordMatches) {
+    throw new HttpError(401, 'The email or password is incorrect.');
   }
 }
 
-export async function signIn(req, res, { password, setupCode, action }) {
+export async function signIn(req, res, { email, password, setupCode, action }) {
+  const enteredEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (!enteredEmail || enteredEmail.length > 254) throw new HttpError(400, 'Enter your admin email address.');
   if (typeof password !== 'string' || password.length < 1 || password.length > 128) {
     throw new HttpError(400, 'Enter your admin password.');
   }
-  if (usingDrive()) return driveSignIn(req, res, { password, setupCode, action });
+  const adminEmail = process.env.DFAUZY_ADMIN_EMAIL?.trim().toLowerCase();
+  if (!adminEmail) throw new Error('The admin email is not configured.');
+  const emailMatches = enteredEmail === adminEmail;
+  if (usingDrive()) return driveSignIn(req, res, { password, setupCode, action, emailMatches });
   const address = await limitAttempts(req);
   const sql = database();
   const token = randomBytes(32).toString('base64url');
   const expires = new Date(Date.now() + sessionSeconds * 1000).toISOString();
 
   if (action === 'setup') {
-    const code = validateSetup(password, setupCode);
+    const code = validateSetup(password, setupCode, emailMatches);
     const salt = randomBytes(16).toString('hex');
     const hash = salt + ':' + await hashPassword(password, salt);
     const rows = await sql.query([
@@ -136,7 +143,7 @@ export async function signIn(req, res, { password, setupCode, action }) {
     if (!rows.length) throw new HttpError(401, 'This setup code is invalid or has expired.');
   } else {
     const [account] = await sql.query('SELECT password_hash FROM admin_account WHERE id = 1');
-    await checkPassword(password, account?.password_hash);
+    await checkCredentials(password, account?.password_hash, emailMatches);
     const rows = await sql.query([
       'INSERT INTO admin_sessions (token_hash, expires_at)',
       'SELECT $1, $2 FROM admin_account WHERE id = 1 AND password_hash = $3 RETURNING token_hash',

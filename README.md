@@ -5,7 +5,7 @@ The React storefront lists published fabrics from the shared catalog. Customers 
 ## Manage the catalog
 
 1. Open the storefront's /admin page.
-2. On first use, enter the one-time setup code and set an admin password.
+2. Sign in with the configured admin email and password. On first use, enter the admin email and one-time setup code to choose a password.
 3. In **Categories**, add or edit the names and descriptions used on the storefront.
 4. In **Fabrics**, enter a name, choose a category, and add optional comma-separated tags. Upload a JPEG, PNG or WebP photo and set a price and selling unit. Leave the price blank to display **Price on request**.
 5. Turn on **Show on the website** and save when the listing is ready. Turn it off to take a fabric off the public catalog.
@@ -14,6 +14,8 @@ The React storefront lists published fabrics from the shared catalog. Customers 
 ## Local development and Vercel
 
 Use Node.js 20.19 or later. Run npm ci, then use npm run dev to start the storefront and API together. npm run build generates the storefront assets. In Vercel, the two API endpoints run as Node.js Functions.
+
+Set DFAUZY_ADMIN_EMAIL to the address allowed to sign in. For local development, add it to .env.development.local.
 
 Connect a Neon Postgres database (DATABASE_URL) and a public Vercel Blob store (BLOB_READ_WRITE_TOKEN) to the project. Use a separate database for development. To use an explicit database for local testing, set CATALOG_DATABASE_URL in .env.development.local. Keep environment files out of Git.
 

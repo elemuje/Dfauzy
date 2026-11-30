@@ -45,7 +45,7 @@ function SignIn({ needsSetup, onSuccess }) {
     try {
       if (needsSetup && password !== data.get('confirm')) throw new Error('The passwords do not match.');
       const account = await request('account', {
-        method: 'POST', data: { action: needsSetup ? 'setup' : 'login', setupCode: data.get('code'), password },
+        method: 'POST', data: { action: needsSetup ? 'setup' : 'login', email: data.get('email'), setupCode: data.get('code'), password },
       });
       onSuccess(account);
     } catch (err) {
@@ -59,8 +59,11 @@ function SignIn({ needsSetup, onSuccess }) {
     <section className="login-card">
       <p className="eyebrow">D’fauzy Fabrics</p>
       <h1>{needsSetup ? 'Set up your dashboard' : 'Sign in'}</h1>
-      <p>{needsSetup ? 'Enter your one-time setup code and choose an admin password.' : 'Manage your fabric photos, prices and categories.'}</p>
+      <p>{needsSetup ? 'Use your admin email and one-time setup code to choose a password.' : 'Use your admin email and password to sign in.'}</p>
       <form onSubmit={submit} className="editor-form">
+        <label>Admin email
+          <input name="email" type="email" required maxLength={254} autoComplete="username" autoCapitalize="none" spellCheck={false} />
+        </label>
         {needsSetup && <label>Setup code <input name="code" required autoComplete="off" spellCheck="false" /></label>}
         <label>{needsSetup ? 'New password' : 'Password'}
           <input name="password" type="password" required minLength={needsSetup ? 12 : undefined} maxLength={128} autoComplete={needsSetup ? 'new-password' : 'current-password'} />

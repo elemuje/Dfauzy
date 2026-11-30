@@ -7,7 +7,7 @@ export default defineConfig(({ mode }) => ({
     async configureServer(server) {
       const env = loadEnv(mode, process.cwd(), '');
       for (const key of ['DATABASE_URL', 'CATALOG_DATABASE_URL', 'BLOB_READ_WRITE_TOKEN',
-        'CATALOG_STORAGE', 'DFAUZY_DRIVE_WEB_APP', 'DFAUZY_DRIVE_KEY']) {
+        'CATALOG_STORAGE', 'DFAUZY_DRIVE_WEB_APP', 'DFAUZY_DRIVE_KEY', 'DFAUZY_ADMIN_EMAIL']) {
         if (env[key]) process.env[key] = env[key];
       }
       const { default: catalog } = await import('./api/catalog.js');
