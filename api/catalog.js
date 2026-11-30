@@ -3,7 +3,7 @@ import { del, put } from '@vercel/blob';
 import sharp from 'sharp';
 import { requireAdmin } from '../server/admin.js';
 import { database } from '../server/db.js';
-import { driveCall, usingDrive, withPhotoUrl } from '../server/drive.js';
+import { driveCall, findDriveFabric, usingDrive, withPhotoUrl } from '../server/drive.js';
 import { allowedMethod, endpoint, HttpError, readJson, sameOrigin } from '../server/http.js';
 
 const categoryFields = 'id, name, description, revision';
@@ -18,7 +18,7 @@ function field(value, label, max, required = true) {
 
 function readRevision(body) {
   if (!Number.isSafeInteger(body.revision) || body.revision < 1) {
-    throw new HttpError(400, 'Reload this record before editing it.');
+    throw new HttpError(400, 'Reload this record before making changes.');
   }
   return body.revision;
 }
@@ -63,7 +63,7 @@ async function preparePhoto(encodedPhoto) {
 async function listCatalog(showDrafts) {
   if (usingDrive()) {
     const { categories, fabrics } = await driveCall('catalog', { showDrafts });
-    return { categories, fabrics: fabrics.map(withPhotoUrl) };
+    return { categories, fabrics: fabrics.filter((fabric) => !fabric.deletedAt).map(withPhotoUrl) };
   }
   const sql = database();
   const [categories, fabrics] = await sql.transaction([
@@ -114,6 +114,7 @@ async function saveFabric(body, id) {
   const revision = id ? readRevision(body) : null;
   if (!id && photo === undefined) throw new HttpError(400, 'Upload a fabric photo.');
   if (usingDrive()) {
+    if (id && !(await findDriveFabric(id))) throw new HttpError(404, 'This fabric is no longer listed.');
     const image = photo === undefined ? undefined : (await preparePhoto(photo)).toString('base64');
     const item = await driveCall('saveFabric', {
       id: id || randomUUID(), revision, name, categoryId, description, tags, unit, priceKobo, published, image,
@@ -150,8 +151,29 @@ async function saveFabric(body, id) {
   return { item };
 }
 
+async function deleteFabric(body) {
+  const id = field(body.id, 'Record ID', 64);
+  const revision = readRevision(body);
+  if (usingDrive()) {
+    const fabric = await findDriveFabric(id);
+    if (fabric) {
+      // The Drive gateway checks the revision as part of the write. Retain the photo for recovery.
+      await driveCall('saveFabric', { ...fabric, revision, published: false, deletedAt: new Date().toISOString() });
+    }
+  } else {
+    const sql = database();
+    const [deleted] = await sql.query('DELETE FROM fabrics WHERE id = $1 AND revision = $2 RETURNING image', [id, revision]);
+    if (deleted) await discardPhoto(deleted.image);
+    else {
+      const [current] = await sql.query('SELECT id FROM fabrics WHERE id = $1', [id]);
+      if (current) throw new HttpError(409, 'This fabric has changed. Reload the dashboard and try again.');
+    }
+  }
+  return { id };
+}
+
 export default endpoint(async (req, res) => {
-  allowedMethod(req, res, ['GET', 'POST', 'PATCH']);
+  allowedMethod(req, res, ['GET', 'POST', 'PATCH', 'DELETE']);
   if (req.method === 'GET') {
     const showDrafts = new URL(req.url, 'http://localhost').searchParams.get('admin') === '1';
     if (showDrafts) await requireAdmin(req);
@@ -159,6 +181,7 @@ export default endpoint(async (req, res) => {
   }
   sameOrigin(req);
   await requireAdmin(req);
+  if (req.method === 'DELETE') return deleteFabric(await readJson(req));
   const body = await readJson(req, 2_850_000);
   const id = req.method === 'PATCH' ? field(body.id, 'Record ID', 64) : null;
   if (body.kind === 'category') return saveCategory(body, id);

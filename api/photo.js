@@ -1,5 +1,5 @@
 import { requireAdmin } from '../server/admin.js';
-import { driveCall, usingDrive } from '../server/drive.js';
+import { driveCall, findDriveFabric, usingDrive } from '../server/drive.js';
 import { HttpError } from '../server/http.js';
 
 export default async function photo(req, res) {
@@ -18,7 +18,10 @@ export default async function photo(req, res) {
     if (!/^[a-z0-9-]{1,64}$/.test(fabric) || !/^[A-Za-z0-9_-]{10,160}$/.test(photo)) {
       throw new HttpError(404, 'Photo not found.');
     }
-    if (draft) await requireAdmin(req);
+    if (draft) {
+      await requireAdmin(req);
+      if (!(await findDriveFabric(fabric))) throw new HttpError(404, 'Photo not found.');
+    }
     const { image } = await driveCall('photo', { fabric, photo, draft });
     const bytes = Buffer.from(image, 'base64');
     res.setHeader('Content-Type', 'image/webp');

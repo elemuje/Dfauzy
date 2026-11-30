@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ImagePlus, Layers, LogOut, Package, Pencil, Plus } from 'lucide-react';
+import { ArrowUpRight, ImagePlus, Layers, LogOut, Package, Pencil, Plus, Trash2 } from 'lucide-react';
 import { catalogRequest, formatPrice, request } from './catalog.js';
 
 const emptyCategory = { name: '', description: '' };
@@ -186,12 +186,52 @@ function CatalogEditor({ kind, item, categories, onCancel, onSave }) {
   );
 }
 
+function DeleteFabricDialog({ fabric, onCancel, onDeleted }) {
+  const dialog = useRef(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const modal = dialog.current;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
+
+  async function confirm(event) {
+    event.preventDefault();
+    setPending(true);
+    setError('');
+    try {
+      await request('catalog', { method: 'DELETE', data: { id: fabric.id, revision: fabric.revision } });
+      onDeleted(fabric);
+    } catch (err) {
+      setError(err.message);
+      setPending(false);
+    }
+  }
+
+  return (
+    <dialog className="delete-dialog" ref={dialog} aria-labelledby="delete-fabric-title" aria-describedby="delete-fabric-description"
+      onCancel={(event) => { event.preventDefault(); if (!pending) onCancel(); }}>
+      <h2 id="delete-fabric-title">Delete fabric?</h2>
+      <p id="delete-fabric-description"><strong>{fabric.name}</strong> will be removed from the catalogue and dashboard.</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <form className="actions" onSubmit={confirm}>
+        <button type="button" className="button button-outline" onClick={onCancel} disabled={pending}>Cancel</button>
+        <button type="submit" className="button button-danger" disabled={pending}>{pending ? 'Deleting…' : 'Delete fabric'}</button>
+      </form>
+    </dialog>
+  );
+}
+
 function Dashboard({ onLogout }) {
   const [catalog, setCatalog] = useState(null);
   const [kind, setKind] = useState('fabric');
   const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const addButton = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
     catalogRequest({ admin: true, signal: controller.signal }).then(setCatalog).catch((err) => {
@@ -223,6 +263,14 @@ function Dashboard({ onLogout }) {
     setNotice('');
   }
 
+  function deleted(item) {
+    setCatalog((previous) => ({ ...previous, fabrics: previous.fabrics.filter(({ id }) => id !== item.id) }));
+    setEditing((current) => current?.item?.id === item.id ? null : current);
+    setDeleting(null);
+    setNotice(item.name + ' deleted.');
+    requestAnimationFrame(() => addButton.current?.focus());
+  }
+
   if (!catalog) return <div className="container admin-message" role={error ? 'alert' : 'status'}>{error || 'Loading the dashboard…'}</div>;
   const isFabric = kind === 'fabric';
   const items = isFabric ? catalog.fabrics : catalog.categories;
@@ -240,7 +288,7 @@ function Dashboard({ onLogout }) {
         <section className="admin-panel records" aria-labelledby="records-title">
           <div className="records-heading">
             <h2 id="records-title">{isFabric ? 'Fabrics' : 'Categories'}</h2>
-            <button type="button" className="button button-primary" onClick={() => edit(null)} disabled={isFabric && !catalog.categories.length}>
+            <button type="button" className="button button-primary" ref={addButton} onClick={() => edit(null)} disabled={isFabric && !catalog.categories.length}>
               <Plus size={17} /> Add {kind}
             </button>
           </div>
@@ -255,7 +303,16 @@ function Dashboard({ onLogout }) {
                       <small>{catalog.categories.find(({ id }) => id === item.categoryId)?.name} · {formatPrice(item.priceKobo)}{item.priceKobo !== null && ' / ' + item.unit} · {item.published ? 'Published' : 'Draft'}</small>
                     ) : item.description && <small>{item.description}</small>}
                   </div>
-                  <button type="button" className="record-edit" onClick={() => edit(item)} aria-label={'Edit ' + item.name}><Pencil size={17} /> <span>Edit</span></button>
+                  <div className="record-actions">
+                    <button type="button" className="record-action" onClick={() => edit(item)} aria-label={'Edit ' + item.name}>
+                      <Pencil size={17} aria-hidden="true" /> <span>Edit</span>
+                    </button>
+                    {isFabric && (
+                      <button type="button" className="record-action record-delete" onClick={() => setDeleting(item)} aria-label={'Delete ' + item.name}>
+                        <Trash2 size={17} aria-hidden="true" /> <span>Delete</span>
+                      </button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -266,6 +323,7 @@ function Dashboard({ onLogout }) {
           <CatalogEditor key={kind + ':' + (editing.item?.id || 'new')} kind={kind} item={editing.item} categories={catalog.categories} onCancel={() => setEditing(null)} onSave={saved} />
         )}
       </div>
+      {deleting && <DeleteFabricDialog fabric={deleting} onCancel={() => setDeleting(null)} onDeleted={deleted} />}
     </main>
   );
 }

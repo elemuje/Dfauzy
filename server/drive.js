@@ -47,3 +47,8 @@ export function withPhotoUrl(item) {
   const { photoId, ...fabric } = item;
   return { ...fabric, image: '/api/photo?' + query };
 }
+
+export async function findDriveFabric(id) {
+  const { fabrics } = await driveCall('catalog', { showDrafts: true });
+  return fabrics.find((fabric) => fabric.id === id && !fabric.deletedAt);
+}

@@ -9,6 +9,7 @@ The React storefront lists published fabrics from the shared catalog. Customers 
 3. In **Categories**, add or edit the names and descriptions used on the storefront.
 4. In **Fabrics**, enter a name, choose a category, and add optional comma-separated tags. Upload a JPEG, PNG or WebP photo and set a price and selling unit. Leave the price blank to display **Price on request**.
 5. Turn on **Show on the website** and save when the listing is ready. Turn it off to take a fabric off the public catalog.
+6. Use **Delete** and confirm to remove a fabric from the storefront and dashboard. For Drive-backed listings, the original photo remains in Drive for recovery.
 
 ## Local development and Vercel
 

@@ -38,41 +38,32 @@ export default function FabricFinder() {
   const current = quizSteps[answers.length];
 
   return (
-    <section className="finder" id="fabric-finder">
-      <div className="container finder-inner">
-        <div>
-          <p className="eyebrow">Fabric finder</p>
-          <h2>Find your perfect fabric</h2>
-          <p>Tell us the occasion and how you want the fabric to feel.</p>
-        </div>
-        <div className="finder-panel" aria-live="polite">
-          {result ? (
-            <>
-              <h3>{result.fabric}</h3>
-              <p>{result.desc}</p>
-              <div className="actions">
-                <a className="button button-light" href={whatsappLink('Hello D’fauzy Fabrics, I’m interested in ' + result.fabric + '.')} target="_blank" rel="noreferrer">
-                  Enquire on WhatsApp <ArrowRight size={17} aria-hidden="true" />
-                </a>
-                <button className="button button-outline-light" onClick={() => setAnswers([])}>Start over</button>
-              </div>
-            </>
-          ) : (
-            <>
-              <span className="eyebrow">Question {answers.length + 1} of {quizSteps.length}</span>
-              <h3>{current.question}</h3>
-              <div className="finder-options">
-                {current.options.map((option) => (
-                  <button key={option} className="button button-outline-light" onClick={() => setAnswers([...answers, option])}>
-                    {option}
-                  </button>
-                ))}
-              </div>
-              {answers.length > 0 && <button className="text-button finder-back" onClick={() => setAnswers(answers.slice(0, -1))}>Previous question</button>}
-            </>
-          )}
-        </div>
-      </div>
-    </section>
+    <div className="finder-panel" aria-live="polite">
+      {result ? (
+        <>
+          <h3>{result.fabric}</h3>
+          <p>{result.desc}</p>
+          <div className="actions">
+            <a className="button button-primary" href={whatsappLink('Hello D’fauzy Fabrics, I’m interested in ' + result.fabric + '.')} target="_blank" rel="noreferrer">
+              Enquire on WhatsApp <ArrowRight size={17} aria-hidden="true" />
+            </a>
+            <button className="button button-outline" onClick={() => setAnswers([])}>Start over</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <span className="eyebrow">Question {answers.length + 1} of {quizSteps.length}</span>
+          <h3>{current.question}</h3>
+          <div className="finder-options">
+            {current.options.map((option) => (
+              <button key={option} className="button button-outline" onClick={() => setAnswers([...answers, option])}>
+                {option}
+              </button>
+            ))}
+          </div>
+          {answers.length > 0 && <button className="text-button finder-back" onClick={() => setAnswers(answers.slice(0, -1))}>Previous question</button>}
+        </>
+      )}
+    </div>
   );
 }
