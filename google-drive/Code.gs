@@ -32,14 +32,14 @@ function reply(value) {
 }
 
 function authorize(event) {
-  const body = event?.postData?.contents;
-  if (!/^[a-f0-9]{64}$/.test(GATEWAY_KEY) || typeof body !== 'string' || body.length > 5_000_000) {
+  const body = event && event.postData && event.postData.contents;
+  if (!/^[a-f0-9]{64}$/.test(GATEWAY_KEY) || typeof body !== 'string' || body.length > 5000000) {
     throw new RequestError(401, 'Unauthorized.');
   }
   let message;
   try {
     message = JSON.parse(body);
-  } catch {
+  } catch (error) {
     throw new RequestError(401, 'Unauthorized.');
   }
   if (!message || typeof message.payload !== 'string' || !/^[a-zA-Z0-9_-]{43}$/.test(message.signature || '')) {
@@ -149,7 +149,7 @@ function seed(id, data) {
     if (current.importHash === data.hash) return { imported: false };
     throw new RequestError(409, 'This Drive already contains a catalogue. The existing data was preserved.');
   }
-  writeState(id, { ...data.state, version: 1, ready: true, importHash: data.hash });
+  writeState(id, Object.assign({}, data.state, { version: 1, ready: true, importHash: data.hash }));
   return { imported: true };
 }
 
@@ -165,7 +165,7 @@ function read(action, data, state) {
   }
   const signedIn = Boolean(data.hash && state.sessions.some(({ hash, expires }) => hash === data.hash && expires > Date.now()));
   if (action === 'hasSession') return signedIn;
-  return { signedIn, needsSetup: !state.account?.passwordHash };
+  return { signedIn, needsSetup: !(state.account && state.account.passwordHash) };
 }
 
 function editPosition(records, { id, revision }, kind) {
@@ -192,7 +192,7 @@ function saveCategory(catalogId, state, data) {
 }
 
 function photoFile(folder, name, encoded, appProperties) {
-  if (typeof encoded !== 'string' || encoded.length > 3_800_000) throw new RequestError(400, 'Choose a smaller photo.');
+  if (typeof encoded !== 'string' || encoded.length > 3800000) throw new RequestError(400, 'Choose a smaller photo.');
   const mimeType = 'image/webp';
   const image = Utilities.newBlob(Utilities.base64Decode(encoded), mimeType, name);
   return Drive.Files.create({ name, mimeType, parents: [folder], appProperties }, image).id;
@@ -201,7 +201,8 @@ function photoFile(folder, name, encoded, appProperties) {
 function copyLegacyPhoto(folder, data) {
   if (!/^[a-z0-9-]{1,64}:[0-9]+$/.test(data.source || '')) throw new RequestError(400, 'Invalid photo record.');
   const q = "'" + folder + "' in parents and trashed = false and appProperties has { key='source' and value='" + data.source + "' }";
-  const previous = Drive.Files.list({ q, fields: 'files(id)', pageSize: 1 }).files?.[0];
+  const listing = Drive.Files.list({ q, fields: 'files(id)', pageSize: 1 });
+  const previous = listing.files && listing.files[0];
   if (previous) return { id: previous.id };
   return { id: photoFile(folder, data.source.replace(':', '-') + '.webp', data.image, { source: data.source }) };
 }
@@ -228,11 +229,12 @@ function saveFabric(catalogId, photos, state, data) {
   const index = editPosition(state.fabrics, data, 'fabric');
   if (!state.categories.some((row) => row.id === data.categoryId)) throw new RequestError(400, 'Choose a category from the catalog.');
   const previous = state.fabrics[index];
-  const { image, ...fields } = data;
+  const image = data.image;
   const revision = (data.revision || 0) + 1;
-  const photoId = image ? photoFile(photos, data.id + '-' + revision + '.webp', image) : previous?.photoId;
+  const photoId = image ? photoFile(photos, data.id + '-' + revision + '.webp', image) : previous && previous.photoId;
   if (!photoId) throw new RequestError(400, 'Upload a fabric photo.');
-  const item = { ...fields, revision, photoId };
+  const item = Object.assign({}, data, { revision, photoId });
+  delete item.image;
   if (index < 0) state.fabrics.unshift(item);
   else state.fabrics[index] = item;
   try {
@@ -241,13 +243,13 @@ function saveFabric(catalogId, photos, state, data) {
     if (image) {
       try {
         if (!readState(catalogId).fabrics.some((record) => record.photoId === photoId)) trashPhoto(photoId);
-      } catch {
+      } catch (verificationError) {
         // Retain the photo if the outcome of the catalog write is unknown.
       }
     }
     throw error;
   }
-  if (image) trashPhoto(previous?.photoId);
+  if (image && previous) trashPhoto(previous.photoId);
   return item;
 }
 
@@ -255,7 +257,7 @@ function changeAccount(catalogId, state, action, data) {
   const now = Date.now();
   const account = state.account;
   if (action === 'provisionAdmin') {
-    if (account?.passwordHash && !data.reset) {
+    if (account && account.passwordHash && !data.reset) {
       throw new RequestError(409, 'An admin password already exists. Use --reset to replace it.');
     }
     state.account = { setupHash: data.setupHash, setupExpires: now + 7 * 86400000 };
@@ -267,12 +269,12 @@ function changeAccount(catalogId, state, action, data) {
   if (action === 'adminAttempt') {
     const active = state.attempts.filter(({ until }) => until > now);
     const previous = active.find(({ address }) => address === data.address);
-    if (previous?.count >= 12) return { allowed: false };
+    if (previous && previous.count >= 12) return { allowed: false };
     if (previous) previous.count++;
     else active.push({ address: data.address, count: 1, until: now + 900000 });
     state.attempts = active;
     writeState(catalogId, state);
-    return { allowed: true, passwordHash: account?.passwordHash };
+    return { allowed: true, passwordHash: account && account.passwordHash };
   }
   if (action === 'adminLogout') {
     state.sessions = state.sessions.filter(({ hash, expires }) => hash !== data.hash && expires > now);
@@ -280,16 +282,16 @@ function changeAccount(catalogId, state, action, data) {
     return true;
   }
   if (action === 'adminSetup') {
-    if (!account?.setupHash || account.passwordHash || account.setupHash !== data.setupHash || account.setupExpires <= now) {
+    if (!account || !account.setupHash || account.passwordHash || account.setupHash !== data.setupHash || account.setupExpires <= now) {
       throw new RequestError(401, 'This setup code is invalid or has expired.');
     }
     state.account = { passwordHash: data.passwordHash };
   } else if (action === 'adminLogin') {
-    if (!account?.passwordHash || account.passwordHash !== data.passwordHash) throw new RequestError(401, 'Sign in again.');
+    if (!account || !account.passwordHash || account.passwordHash !== data.passwordHash) throw new RequestError(401, 'Sign in again.');
   } else {
     throw new RequestError(400, 'Unknown Drive operation.');
   }
-  state.sessions = [...state.sessions.filter(({ expires }) => expires > now), data.session];
+  state.sessions = state.sessions.filter(({ expires }) => expires > now).concat(data.session);
   state.attempts = state.attempts.filter(({ address, until }) => address !== data.address && until > now);
   writeState(catalogId, state);
   return true;
