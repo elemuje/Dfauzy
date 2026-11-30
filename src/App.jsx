@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, ChevronDown, Facebook, Instagram, MapPin, MessageCircle, Music2, Phone, Search } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronDown, Facebook, Instagram, MapPin, MessageCircle, Music2, Phone, Search, ShoppingBag } from 'lucide-react';
+import Cart, { readCart, storeCart } from './Cart.jsx';
 import FabricFinder from './FabricFinder.jsx';
-import { catalogRequest, formatPrice, whatsappLink } from './catalog.js';
+import { catalogRequest, formatPrice, whatsappLink, whatsappProductLink } from './catalog.js';
 
 const brand = '/images/dfauzy-logo.webp';
 const whatsapp = whatsappLink('Hello D’fauzy Fabrics, I’m interested in your fabrics.');
@@ -21,7 +22,7 @@ function Brand({ footer = false }) {
   );
 }
 
-function Navigation() {
+function Navigation({ cartCount, openCart }) {
   return (
     <header className="store-header">
       <nav className="container navigation" aria-label="Main navigation">
@@ -31,6 +32,9 @@ function Navigation() {
           <a className="button nav-whatsapp" href={whatsapp} target="_blank" rel="noreferrer">
             <MessageCircle size={17} aria-hidden="true" /> WhatsApp
           </a>
+          <button type="button" className="button nav-cart" aria-haspopup="dialog" aria-label={'Cart, ' + cartCount + (cartCount === 1 ? ' item' : ' items')} onClick={openCart}>
+            <ShoppingBag size={17} aria-hidden="true" /> Cart{cartCount > 0 && <span>{cartCount}</span>}
+          </button>
         </div>
       </nav>
     </header>
@@ -51,10 +55,13 @@ function StoreIntro() {
   );
 }
 
-function ProductCard({ fabric, category, eager }) {
+function ProductCard({ fabric, category, eager, addToCart }) {
   const price = formatPrice(fabric.priceKobo);
+  const unit = fabric.unit && fabric.unit !== 'listing' ? ' / ' + fabric.unit : '';
+  const productLink = whatsappProductLink(fabric.id);
   const message = 'Hello D’fauzy Fabrics, I’m interested in ' + fabric.name + (category ? ' (' + category + ')' : '') +
-    (fabric.priceKobo === null ? '. Could you share the price?' : ', listed at ' + price + ' / ' + fabric.unit + '. Is it available?');
+    (fabric.priceKobo === null ? '. Could you share the price?' : ', listed at ' + price + unit + '. Is it available?') +
+    (productLink ? '\n' + productLink : '');
 
   return (
     <article className="product-card">
@@ -71,17 +78,22 @@ function ProductCard({ fabric, category, eager }) {
           </ul>
         )}
         <div className="product-buy">
-          <p className="product-price">{price}{fabric.priceKobo !== null && <span> / {fabric.unit}</span>}</p>
-          <a href={whatsappLink(message)} className="button product-enquiry" target="_blank" rel="noreferrer" aria-label={'Enquire about ' + fabric.name + ' on WhatsApp'}>
-            <MessageCircle size={16} aria-hidden="true" /> Enquire
-          </a>
+          <p className="product-price">{price}{fabric.priceKobo !== null && unit && <span>{unit}</span>}</p>
+          <div className="product-actions">
+            <button type="button" className="button button-primary product-add" aria-label={'Add ' + fabric.name + ' to cart'} onClick={() => addToCart(fabric)}>
+              Add to cart
+            </button>
+            <a href={whatsappLink(message)} className="button product-enquiry" target="_blank" rel="noreferrer" aria-label={'Enquire about ' + fabric.name + ' on WhatsApp'}>
+              <MessageCircle size={17} aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </div>
     </article>
   );
 }
 
-function FabricCatalog({ catalog, failed, reload }) {
+function FabricCatalog({ catalog, failed, reload, addToCart }) {
   const [categoryId, setCategoryId] = useState('');
   const [search, setSearch] = useState('');
   const { categories, fabrics, loading } = catalog;
@@ -136,7 +148,7 @@ function FabricCatalog({ catalog, failed, reload }) {
         </div>
       ) : visible.length ? (
         <div className="product-grid">
-          {visible.map((fabric, index) => <ProductCard key={fabric.id} fabric={fabric} category={names.get(fabric.categoryId)} eager={index < 3} />)}
+          {visible.map((fabric, index) => <ProductCard key={fabric.id} fabric={fabric} category={names.get(fabric.categoryId)} eager={index < 3} addToCart={addToCart} />)}
         </div>
       ) : (
         <div className="shop-empty">
@@ -237,6 +249,30 @@ export default function App() {
   const [catalog, setCatalog] = useState({ categories: [], fabrics: [], loading: true });
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [cart, setCart] = useState(readCart);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartNotice, setCartNotice] = useState('');
+  useEffect(() => { storeCart(cart); }, [cart]);
+  useEffect(() => {
+    if (!cartNotice) return;
+    const timer = setTimeout(() => setCartNotice(''), 3200);
+    return () => clearTimeout(timer);
+  }, [cartNotice, cart]);
+  const cartCount = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
+
+  function addToCart(fabric) {
+    setCart((previous) => ({ ...previous, [fabric.id]: (previous[fabric.id] || 0) + 1 }));
+    setCartNotice(fabric.name + ' added to cart.');
+  }
+
+  function setQuantity(id, quantity) {
+    setCart((previous) => {
+      const updated = { ...previous };
+      if (quantity === 0) delete updated[id];
+      else if (Number.isSafeInteger(quantity) && quantity > 0) updated[id] = quantity;
+      return updated;
+    });
+  }
   useEffect(() => {
     const request = new AbortController();
     catalogRequest({ signal: request.signal }).then(setCatalog).catch((error) => {
@@ -256,12 +292,14 @@ export default function App() {
   return (
     <div id="top">
       <a className="skip-link" href="#main">Skip to content</a>
-      <Navigation />
+      <Navigation cartCount={cartCount} openCart={() => { setCartOpen(true); setCartNotice(''); }} />
+      {cartNotice && <div className="cart-notice" role="status">{cartNotice}</div>}
       <main id="main">
         <StoreIntro />
-        <FabricCatalog catalog={catalog} failed={failed} reload={reload} />
+        <FabricCatalog catalog={catalog} failed={failed} reload={reload} addToCart={addToCart} />
       </main>
       <Footer categories={catalog.categories} />
+      {cartOpen && <Cart quantities={cart} setQuantity={setQuantity} initialFabrics={catalog.fabrics} onClose={() => setCartOpen(false)} />}
     </div>
   );
 }

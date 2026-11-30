@@ -6,8 +6,15 @@ export function formatPrice(priceKobo) {
   return priceKobo === null ? 'Price on request' : numberFormat.format(priceKobo / 100);
 }
 
+const shopPhone = '2347015425936';
+
 export function whatsappLink(message) {
-  return 'https://wa.me/2347015425936?text=' + encodeURIComponent(message);
+  return 'https://wa.me/' + shopPhone + (message ? '?text=' + encodeURIComponent(message) : '');
+}
+
+export function whatsappProductLink(id) {
+  const match = /^wa-(\d{10,20})$/.exec(id);
+  return match ? 'https://wa.me/p/' + match[1] + '/' + shopPhone : '';
 }
 
 export async function request(path, { method = 'GET', data, signal } = {}) {
