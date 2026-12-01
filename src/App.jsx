@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Facebook, Heart, Instagram, MapPin, Menu, MessageCircle, Music2, Phone, Search, ShoppingBag, SlidersHorizontal, Truck } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Heart, Menu, MessageCircle, Search, ShoppingBag, SlidersHorizontal, Truck } from 'lucide-react';
 import Cart, { lineKey, readCart, storeCart } from './Cart.jsx';
-import FabricFinder from './CatalogueFinder.jsx';
 import FabricAssistant, { FloatingFabricAssistant } from './FabricAssistant.jsx';
 import ProductPage, { ComparePage } from './ProductPage.jsx';
-import StoreInfo, { infoPageTitle, PageHeading, supportLinks } from './StoreInfo.jsx';
-import StoreAnalytics from './StoreAnalytics.jsx';
+import StoreInfo, { infoPageTitle, PageHeading } from './StoreInfo.jsx';
+import StoreFooter from './StoreFooter.jsx';
 import { catalogRequest, formatPrice, whatsappLink, whatsappProductLink } from './catalog.js';
 import { readList, useStoredList } from './store-preferences.js';
 import { browsingColours, collections, fabricColours, matchesCollection, occasions, orderLabels, photoVariant, productPath, stockLabels, storeUrl, unavailable } from '../shared/store.js';
@@ -23,12 +22,6 @@ const collection = Object.hasOwn(collections, collectionKey) ? collectionKey : '
 const productId = /^\/fabrics\/[a-z0-9-]+\/([a-z0-9-]{1,64})$/.exec(path)?.[1];
 const isCatalogue = path === '/' || Boolean(collection && collections[collection]);
 const isAssistant = path === '/fabric-assistant';
-const directions = 'https://www.google.com/maps/search/?api=1&query=Bovas%20Petrol%20Station%20Lameco%20Osogbo';
-const socials = [
-  { name: 'Facebook', href: 'https://www.facebook.com/DFauzyFabrics', Icon: Facebook },
-  { name: 'Instagram', href: 'https://instagram.com/dfauzyfabrics', Icon: Instagram },
-  { name: 'TikTok', href: 'https://www.tiktok.com/@dfauzy_fabrics', Icon: Music2 },
-];
 
 function Brand({ footer = false }) {
   return (
@@ -81,7 +74,7 @@ function StoreIntro() {
         <p><span className="intro-fabric-types">Ankara, lace, voile and more. </span><a href="/delivery">Nationwide delivery enquiries</a></p>
         <a className="intro-link" href="#shop" aria-label="Explore our fabrics"><ArrowDownRight size={20} aria-hidden="true" /></a>
       </div>
-      <img className="intro-photo" src="/images/west-african-fabrics-mobile.webp" alt="Colourful West African batik fabrics" width="740" height="518" fetchPriority="high" />
+      <img className="intro-photo" src="/images/dfauzy-royal-swiss.webp" alt="Colourful folded Royal Swiss fabrics" width="600" height="600" fetchPriority="high" />
     </section>
   );
 }
@@ -296,98 +289,6 @@ function FabricCatalog({ catalog, failed, reload, cardProps }) {
   );
 }
 
-function QuickOrder({ categories }) {
-  function openWhatsApp(event) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const note = data.get('notes').trim();
-    const quantity = data.get('quantity').trim();
-    const text = [
-      'Hello D’fauzy Fabrics!',
-      'Name: ' + data.get('name').trim(),
-      'Fabric: ' + data.get('fabric'),
-      quantity && 'Quantity: ' + quantity,
-      note && 'Notes: ' + note,
-      'Please let me know the availability and price. Thank you!',
-    ].filter(Boolean).join('\n');
-    window.open(whatsappLink(text), '_blank', 'noopener,noreferrer');
-  }
-
-  return (
-    <form className="enquiry-form" onSubmit={openWhatsApp}>
-      <label>Name <input name="name" autoComplete="name" required maxLength="100" /></label>
-      <label><span id="enquiry-fabric-label">Fabric</span>
-        <select aria-labelledby="enquiry-fabric-label" name="fabric" required defaultValue="">
-          <option disabled value="">Choose a category</option>
-          {categories.map(({ id, name }) => <option key={id}>{name}</option>)}
-          <option>Other fabric</option>
-        </select>
-      </label>
-      <label>Quantity <input name="quantity" placeholder="e.g. 5 yards" maxLength="100" /></label>
-      <label>Notes <textarea name="notes" rows="2" maxLength="450" /></label>
-      <button type="submit" className="button button-primary">Open WhatsApp <MessageCircle size={17} /></button>
-    </form>
-  );
-}
-
-function Footer({ categories, fabrics }) {
-  return (
-    <footer className="store-footer" id="contact">
-      <div className="container">
-        <div className="footer-grid">
-          <div>
-            <Brand footer />
-            <p>Wholesale and retail fabrics from Osogbo, Nigeria.</p>
-            <div className="footer-socials">
-              {socials.map(({ name, href, Icon }) => (
-                <a href={href} key={name} aria-label={name} target="_blank" rel="noreferrer"><Icon size={17} /></a>
-              ))}
-            </div>
-          </div>
-          <section id="about">
-            <h2>Visit our shop</h2>
-            <address><MapPin size={17} aria-hidden="true" /> Opposite Bovas Petrol Station, Lameco, Osogbo, Osun State</address>
-            <a className="text-link" href={directions} target="_blank" rel="noreferrer">Get directions <ArrowUpRight size={15} /></a>
-          </section>
-          <section id="wholesale">
-            <h2>Get in touch</h2>
-            <a className="text-link" href="tel:+2347015425936"><Phone size={15} aria-hidden="true" /> +234 701 542 5936</a>
-            <a className="text-link" href="/wholesale">Request a bulk quote <ArrowUpRight size={15} /></a>
-            <a className="footer-email" href="mailto:dfauzyventures@gmail.com">dfauzyventures<wbr />@gmail.com</a>
-          </section>
-        </div>
-        <div className="footer-tools">
-          <details className="footer-detail" id="fabric-finder">
-            <summary>Fabric finder <ChevronDown size={17} aria-hidden="true" /></summary>
-            <FabricFinder fabrics={fabrics} categories={categories} />
-            <a className="text-link" href="/fabric-assistant">Ask the fabric assistant <ArrowUpRight size={15} aria-hidden="true" /></a>
-          </details>
-          <details className="footer-detail" id="order">
-            <summary>Quick order <ChevronDown size={17} aria-hidden="true" /></summary>
-            <QuickOrder categories={categories} />
-          </details>
-        </div>
-        <div className="footer-page-links">
-          <nav aria-label="Customer service">{supportLinks.map(([href, label]) => <a href={href} key={href}>{label}</a>)}</nav>
-          <nav aria-label="More from D’Fauzy">
-            <a href="/events">Aso-Ebi & events</a><a href="/samples">Fabric samples</a><a href="/international">International enquiries</a>
-            <a href="/journal">Fabric journal</a><a href="/experience">Customer stories</a><a href="/saved">Saved fabrics</a><a href="/enquiries">My enquiries</a>
-            <a href="/fabric-assistant">Fabric assistant</a>
-            <a href={whatsappLink('Hello D’Fauzy Fabrics. I’d like to ask about opting in to WhatsApp updates.')} target="_blank" rel="noreferrer">WhatsApp updates</a>
-          </nav>
-        </div>
-        <StoreAnalytics />
-        <div className="footer-bottom">
-          <p>© {new Date().getFullYear()} D’fauzy Fabrics</p>
-          <p><a href="https://commons.wikimedia.org/wiki/File:Kente_(Batik)_Cloth_in_Market_-_Kumasi_-_Ghana_(4755541241).jpg" target="_blank" rel="noreferrer">Batik photo by Adam Jones</a>
-            {' · '}<a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noreferrer">CC BY-SA 2.0</a>
-          </p>
-        </div>
-      </div>
-    </footer>
-  );
-}
-
 function SavedPage({ fabrics, categories, savedIds, cardProps }) {
   const saved = savedIds.map((id) => fabrics.find((item) => item.id === id)).filter(Boolean);
   const recent = readList('recent').map((id) => fabrics.find((item) => item.id === id)).filter(Boolean);
@@ -524,7 +425,7 @@ export default function App() {
         {!isCatalogue && !productId && !isAssistant && path !== '/saved' && path !== '/compare' &&
           <StoreInfo path={path} fabrics={catalog.fabrics} search={searchParams} />}
       </main>
-      <Footer categories={catalog.categories} fabrics={catalog.fabrics} />
+      <StoreFooter brand={<Brand footer />} categories={catalog.categories} fabrics={catalog.fabrics} />
       {!isAssistant && <FloatingFabricAssistant />}
       {cartOpen && <Cart quantities={cart} setQuantity={setQuantity} initialFabrics={catalog.fabrics} onClose={() => setCartOpen(false)} />}
     </div>

@@ -55,7 +55,7 @@ async function verify() {
 
 if (mode === '--copy') {
   const { folder } = await driveCall('initialize');
-  const sample = await readFile(new URL('../public/images/west-african-fabrics-mobile.webp', import.meta.url));
+  const sample = await readFile(new URL('../public/images/dfauzy-royal-swiss.webp', import.meta.url));
   if (!(await driveCall('checkPhoto', { image: sample.toString('base64') }))) {
     throw new Error('The Google Drive upload and download check failed.');
   }

@@ -29,7 +29,7 @@ The setup script creates the schema and restores missing starter categories. It 
 
 Keep the file private and delete it after setup. The code expires after seven days. To recover a forgotten password, run the same command with a new file path followed by --reset. That operation replaces the old password and revokes active sessions.
 
-The logo comes from the graphic supplied by the business. The homepage batik photograph was resized for the web and is displayed with a responsive crop. [Adam Jones, Kente (Batik) Cloth in Market, Kumasi, Ghana](https://commons.wikimedia.org/wiki/File:Kente_(Batik)_Cloth_in_Market_-_Kumasi_-_Ghana_(4755541241).jpg) · [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/)
+The logo comes from the graphic supplied by the business. The homepage uses the business’s Royal Swiss photo from its WhatsApp catalogue.
 
 ## Google Drive storage
 
