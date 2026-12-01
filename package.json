@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@firebase/app": "0.14.11",
+    "@firebase/auth": "1.13.0",
     "@neondatabase/serverless": "^1.2.2",
     "@vercel/blob": "^2.9.0",
     "lucide-react": "^0.383.0",

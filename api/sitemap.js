@@ -10,7 +10,7 @@ export default async function sitemap(req, res) {
   try {
     const { fabrics } = await listCatalog(false);
     const paths = ['/', '/collections', '/wholesale', '/events', '/samples', '/international', '/journal', '/experience',
-      '/about', '/contact', '/delivery', '/returns', '/payment', '/faq', '/privacy', '/terms',
+      '/about', '/contact', '/delivery', '/returns', '/payment', '/faq', '/privacy', '/terms', '/fabric-assistant',
       ...Object.keys(collections).map((key) => '/collections/' + key), ...fabrics.map(productPath)];
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
       paths.map((path) => '<url><loc>' + storeUrl + path + '</loc></url>').join('') + '</urlset>';

@@ -48,3 +48,9 @@ Apply changes through the dashboard. The private catalogue file includes hashed 
 The dashboard can store optional listing details, stock, curated collection flags, and approved media and reviews. The production Drive gateway stores these in the catalogue. If using Postgres, run the schema setup before using the extended editor.
 
 Set `VITE_GA4_MEASUREMENT_ID` to the shop’s measurement ID to enable opt-in analytics. Set `VITE_GOOGLE_SITE_VERIFICATION` to the Search Console verification token if using its HTML tag method. The public sitemap lives at `/sitemap.xml`. Saved items, comparisons and prepared enquiry references stay in the shopper’s browser.
+
+## Customer authentication and fabric assistant
+
+Customer sign-in uses the Firebase Web app's public JSON configuration in `CUSTOMER_FIREBASE_CONFIG`. Enable the Google and Email/Password providers in Firebase Authentication and authorize the storefront domain. The optional hosted email action URL is `https://www.dfauzyfabrics.com/customer-account/action`. Firebase can also handle verification and reset using its default hosted page. The admin login uses its own authentication.
+
+Apply `server/assistant-usage.sql` to the linked Postgres database to enable the assistant’s shared daily model request limit. The assistant uses Vercel’s runtime OIDC credential or `AI_GATEWAY_API_KEY`. The option `FABRIC_ASSISTANT_AI=off` enables catalogue matching only. If the model is unavailable or the daily limit is reached, the page labels the reply as catalogue search.
