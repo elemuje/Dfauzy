@@ -42,3 +42,9 @@ The storefront can store its catalogue, fabric photos and admin state in a priva
 5. Set `DFAUZY_DRIVE_WEB_APP` and `DFAUZY_DRIVE_KEY` in the linked Vercel environment. Set `CATALOG_STORAGE=drive` only after validating a deployment with the Drive connection and checking the source catalogue and admin state against the copy. Pause admin edits from the final copy through deployment.
 
 Apply changes through the dashboard. The private catalogue file includes hashed admin credentials and sessions. Keep the Drive folder and Apps Script project private. The storefront checks admin access before serving draft photos.
+
+## Storefront settings
+
+The dashboard can store optional listing details, stock, curated collection flags, and approved media and reviews. The production Drive gateway stores these in the catalogue. If using Postgres, run the schema setup before using the extended editor.
+
+Set `VITE_GA4_MEASUREMENT_ID` to the shop’s measurement ID to enable opt-in analytics. Set `VITE_GOOGLE_SITE_VERIFICATION` to the Search Console verification token if using its HTML tag method. The public sitemap lives at `/sitemap.xml`. Saved items, comparisons and prepared enquiry references stay in the shopper’s browser.

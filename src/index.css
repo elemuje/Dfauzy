@@ -3,19 +3,19 @@
 @tailwind utilities;
 
 :root {
-  --paper: #fbf9f3;
+  --paper: #f7f4ee;
   --white: #fffefa;
   --pale: #eff1e6;
-  --ink: #242e27;
+  --ink: #292929;
   --muted: #555f55;
   --brand: #205747;
-  --brand-strong: #183d32;
-  --gold: #f3cd87;
+  --brand-strong: #172b25;
+  --gold: #d4b77a;
   --line: #dbe1d5;
   --field-line: #98a395;
   --danger: #9a3027;
   --serif: 'Playfair Display', Georgia, serif;
-  --sans: 'DM Sans', system-ui, sans-serif;
+  --sans: Inter, system-ui, sans-serif;
 }
 
 html { scroll-behavior: smooth; }

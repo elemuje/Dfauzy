@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import './index.css'
+import './shop.css'
 
 const isAdmin = /^\/admin\/?$/.test(window.location.pathname)
 const Page = React.lazy(() => isAdmin ? import('./Admin.jsx') : import('./App.jsx'))

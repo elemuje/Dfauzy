@@ -3,6 +3,13 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), {
+    name: 'search-console-verification',
+    transformIndexHtml() {
+      const { VITE_GOOGLE_SITE_VERIFICATION: value } = loadEnv(mode, process.cwd(), 'VITE_');
+      if (!/^[A-Za-z0-9_-]{15,160}$/.test(value || '')) return [];
+      return [{ tag: 'meta', attrs: { name: 'google-site-verification', content: value }, injectTo: 'head' }];
+    },
+  }, {
     name: 'local-catalog-api',
     async configureServer(server) {
       const env = loadEnv(mode, process.cwd(), '');
@@ -13,11 +20,15 @@ export default defineConfig(({ mode }) => ({
       const { default: catalog } = await import('./api/catalog.js');
       const { default: account } = await import('./api/account.js');
       const { default: photo } = await import('./api/photo.js');
+      const { default: rates } = await import('./api/rates.js');
+      const { default: sitemap } = await import('./api/sitemap.js');
       server.middlewares.use((req, res, next) => {
         const path = req.url.split('?')[0];
         if (path === '/api/catalog') return catalog(req, res);
         if (path === '/api/account') return account(req, res);
         if (path === '/api/photo') return photo(req, res);
+        if (path === '/api/rates') return rates(req, res);
+        if (path === '/sitemap.xml') return sitemap(req, res);
         next();
       });
     },

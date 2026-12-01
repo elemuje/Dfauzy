@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import FabricDetailsEditor, { detailsForm, detailsPayload } from './FabricDetailsEditor.jsx';
 import { ArrowUpRight, ImagePlus, Layers, LogOut, Package, Pencil, Plus, Trash2 } from 'lucide-react';
 import { catalogRequest, formatPrice, request } from './catalog.js';
 
@@ -85,6 +86,7 @@ function CatalogEditor({ kind, item, categories, onCancel, onSave }) {
     return { ...item, tags: (item.tags || []).join(', '), price: item.priceKobo === null ? '' : String(item.priceKobo / 100) };
   });
   const [photo, setPhoto] = useState(null);
+  const [details, setDetails] = useState(() => detailsForm(item?.details));
   const [preparing, setPreparing] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -123,7 +125,7 @@ function CatalogEditor({ kind, item, categories, onCancel, onSave }) {
         Object.assign(data, {
           categoryId: form.categoryId, tags: form.tags.split(',').map((tag) => tag.trim()).filter(Boolean),
           unit: form.unit, priceKobo: readPrice(form.price),
-          published: form.published, photo: photo?.split(',')[1],
+          published: form.published, photo: photo?.split(',')[1], details: detailsPayload(details, readPrice),
         });
       }
       const { item: saved } = await request('catalog', { method: item ? 'PATCH' : 'POST', data });
@@ -174,6 +176,7 @@ function CatalogEditor({ kind, item, categories, onCancel, onSave }) {
               <input type="file" aria-labelledby="editor-photo-label" aria-describedby="editor-photo-hint" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} disabled={preparing || pending} />
               <small id="editor-photo-hint" aria-live="polite">{preparing ? 'Preparing photo…' : 'JPEG, PNG or WebP. Phone photos are resized automatically.'}</small>
             </label>
+            <FabricDetailsEditor form={details} onChange={setDetails} />
             <label className="checkbox-label">
               <input name="published" type="checkbox" checked={form.published} onChange={change} /> Show on the website
             </label>

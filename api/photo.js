@@ -1,4 +1,5 @@
 import { requireAdmin } from '../server/admin.js';
+import sharp from 'sharp';
 import { driveCall, findDriveFabric, usingDrive } from '../server/drive.js';
 import { HttpError } from '../server/http.js';
 
@@ -15,6 +16,7 @@ export default async function photo(req, res) {
     const fabric = query.get('fabric') || '';
     const photo = query.get('photo') || '';
     const draft = query.get('draft') === '1';
+    const width = query.get('width');
     if (!/^[a-z0-9-]{1,64}$/.test(fabric) || !/^[A-Za-z0-9_-]{10,160}$/.test(photo)) {
       throw new HttpError(404, 'Photo not found.');
     }
@@ -23,7 +25,10 @@ export default async function photo(req, res) {
       if (!(await findDriveFabric(fabric))) throw new HttpError(404, 'Photo not found.');
     }
     const { image } = await driveCall('photo', { fabric, photo, draft });
-    const bytes = Buffer.from(image, 'base64');
+    let bytes = Buffer.from(image, 'base64');
+    if (!draft && ['320', '640'].includes(width)) {
+      bytes = await sharp(bytes).resize({ width: Number(width), withoutEnlargement: true }).webp({ quality: 83 }).toBuffer();
+    }
     res.setHeader('Content-Type', 'image/webp');
     res.setHeader('Content-Length', bytes.length);
     if (!draft) {

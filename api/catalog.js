@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { del, put } from '@vercel/blob';
 import sharp from 'sharp';
+import { readDetails } from '../server/catalog-details.js';
 import { requireAdmin } from '../server/admin.js';
 import { database } from '../server/db.js';
 import { driveCall, findDriveFabric, usingDrive, withPhotoUrl } from '../server/drive.js';
 import { allowedMethod, endpoint, HttpError, readJson, sameOrigin } from '../server/http.js';
 
 const categoryFields = 'id, name, description, revision';
-const fabricFields = 'id, category_id AS "categoryId", name, description, price_kobo AS "priceKobo", unit, image, published, tags, revision';
+const fabricFields = 'id, category_id AS "categoryId", name, description, price_kobo AS "priceKobo", unit, image, published, tags, revision, details';
 
 function field(value, label, max, required = true) {
   if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) {
@@ -60,7 +61,7 @@ async function preparePhoto(encodedPhoto) {
   return image;
 }
 
-async function listCatalog(showDrafts) {
+export async function listCatalog(showDrafts) {
   if (usingDrive()) {
     const { categories, fabrics } = await driveCall('catalog', { showDrafts });
     return { categories, fabrics: fabrics.filter((fabric) => !fabric.deletedAt).map(withPhotoUrl) };
@@ -106,6 +107,7 @@ async function saveFabric(body, id) {
   const categoryId = field(body.categoryId, 'Category', 64);
   const tags = readTags(body.tags ?? []);
   const unit = field(body.unit, 'Selling unit', 50);
+  const details = body.details === undefined ? undefined : readDetails(body.details);
   const { priceKobo, published, photo } = body;
   if (priceKobo !== null && (!Number.isInteger(priceKobo) || priceKobo < 0 || priceKobo > 1000000000)) {
     throw new HttpError(400, 'Enter a price between ₦0 and ₦10,000,000.');
@@ -114,10 +116,12 @@ async function saveFabric(body, id) {
   const revision = id ? readRevision(body) : null;
   if (!id && photo === undefined) throw new HttpError(400, 'Upload a fabric photo.');
   if (usingDrive()) {
-    if (id && !(await findDriveFabric(id))) throw new HttpError(404, 'This fabric is no longer listed.');
+    const current = id && await findDriveFabric(id);
+    if (id && !current) throw new HttpError(404, 'This fabric is no longer listed.');
     const image = photo === undefined ? undefined : (await preparePhoto(photo)).toString('base64');
     const item = await driveCall('saveFabric', {
       id: id || randomUUID(), revision, name, categoryId, description, tags, unit, priceKobo, published, image,
+      details: details ?? current?.details ?? {},
     });
     return { item: withPhotoUrl(item) };
   }
@@ -127,21 +131,22 @@ async function saveFabric(body, id) {
 
   let current;
   if (id) {
-    [current] = await sql.query('SELECT image FROM fabrics WHERE id = $1 AND revision = $2', [id, revision]);
+    [current] = await sql.query('SELECT image, details FROM fabrics WHERE id = $1 AND revision = $2', [id, revision]);
     if (!current) throw new HttpError(409, 'This fabric has changed. Reload the dashboard and try again.');
   }
   const uploaded = photo === undefined ? null : (await put('fabrics/' + randomUUID() + '.webp', await preparePhoto(photo), {
     access: 'public', contentType: 'image/webp', cacheControlMaxAge: 31536000,
   })).url;
-  const values = [name, description, categoryId, priceKobo, unit, uploaded || current.image, published, tags];
+  const values = [name, description, categoryId, priceKobo, unit, uploaded || current.image, published, tags,
+    JSON.stringify(details ?? current?.details ?? {})];
   const [item] = id
     ? await sql.query([
       'UPDATE fabrics SET name = $1, description = $2, category_id = $3, price_kobo = $4, unit = $5,',
-      'image = $6, published = $7, tags = $8, revision = revision + 1 WHERE id = $9 AND revision = $10 RETURNING', fabricFields,
+      'image = $6, published = $7, tags = $8, details = $9::jsonb, revision = revision + 1 WHERE id = $10 AND revision = $11 RETURNING', fabricFields,
     ].join(' '), [...values, id, revision])
     : await sql.query([
-      'INSERT INTO fabrics (name, description, category_id, price_kobo, unit, image, published, tags, id)',
-      'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING', fabricFields,
+      'INSERT INTO fabrics (name, description, category_id, price_kobo, unit, image, published, tags, details, id)',
+      'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10) RETURNING', fabricFields,
     ].join(' '), [...values, randomUUID()]);
   if (!item) {
     if (uploaded) await discardPhoto(uploaded);
