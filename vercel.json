@@ -3,8 +3,8 @@
   "functions": { "api/fabric-assistant.js": { "maxDuration": 32 } },
   "headers": [
     { "source": "/admin", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
-    { "source": "/:page(saved|compare|enquiries|customer-account)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
-    { "source": "/customer-account/action", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }, { "key": "Referrer-Policy", "value": "no-referrer" }] }
+    { "source": "/:page(saved|compare|enquiries)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/customer-account/action", "headers": [{ "key": "Referrer-Policy", "value": "no-referrer" }] }
   ],
   "rewrites": [
     { "source": "/admin", "destination": "/index.html" },
@@ -12,7 +12,6 @@
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/fabrics/:slug/:id", "destination": "/index.html" },
     { "source": "/collections/:slug", "destination": "/index.html" },
-    { "source": "/customer-account/action", "destination": "/index.html" },
-    { "source": "/:page(collections|wholesale|events|samples|international|about|contact|delivery|returns|payment|faq|privacy|terms|experience|journal|saved|compare|enquiries|customer-account|fabric-assistant)", "destination": "/index.html" }
+    { "source": "/:page(collections|wholesale|events|samples|international|about|contact|delivery|returns|payment|faq|privacy|terms|experience|journal|saved|compare|enquiries|fabric-assistant)", "destination": "/index.html" }
   ]
 }

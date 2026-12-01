@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Facebook, Heart, Instagram, MapPin, Menu, MessageCircle, Music2, Phone, Search, ShoppingBag, SlidersHorizontal, Truck } from 'lucide-react';
 import Cart, { lineKey, readCart, storeCart } from './Cart.jsx';
 import FabricFinder from './CatalogueFinder.jsx';
+import FabricAssistant, { FloatingFabricAssistant } from './FabricAssistant.jsx';
 import ProductPage, { ComparePage } from './ProductPage.jsx';
 import StoreInfo, { infoPageTitle, PageHeading, supportLinks } from './StoreInfo.jsx';
 import StoreAnalytics from './StoreAnalytics.jsx';
@@ -9,8 +10,6 @@ import { catalogRequest, formatPrice, whatsappLink, whatsappProductLink } from '
 import { readList, useStoredList } from './store-preferences.js';
 import { browsingColours, collections, fabricColours, matchesCollection, occasions, orderLabels, photoVariant, productPath, stockLabels, storeUrl, unavailable } from '../shared/store.js';
 
-const CustomerAccount = lazy(() => import('./CustomerAccount.jsx'));
-const FabricAssistant = lazy(() => import('./FabricAssistant.jsx'));
 const brand = '/images/dfauzy-logo.webp';
 const whatsapp = whatsappLink('Hello D’fauzy Fabrics, I’m interested in your fabrics.');
 const tradeEnquiry = whatsappLink(
@@ -23,7 +22,6 @@ const collectionKey = /^\/collections\/([a-z-]+)$/.exec(path)?.[1];
 const collection = Object.hasOwn(collections, collectionKey) ? collectionKey : '';
 const productId = /^\/fabrics\/[a-z0-9-]+\/([a-z0-9-]{1,64})$/.exec(path)?.[1];
 const isCatalogue = path === '/' || Boolean(collection && collections[collection]);
-const isAccount = path === '/customer-account' || path === '/customer-account/action';
 const isAssistant = path === '/fabric-assistant';
 const directions = 'https://www.google.com/maps/search/?api=1&query=Bovas%20Petrol%20Station%20Lameco%20Osogbo';
 const socials = [
@@ -60,7 +58,7 @@ function Navigation({ cartCount, openCart }) {
             }}>
               <a href="/#shop">Shop fabrics</a><a href="/collections">Collections</a><a href="/wholesale">Wholesale</a>
               <a href="/events">Aso-Ebi & events</a><a href="/saved">Saved & recently viewed</a><a href="/compare">Compare fabrics</a>
-              <a href="/customer-account">Customer account</a><a href="/fabric-assistant">Fabric assistant</a>
+              <a href="/fabric-assistant">Fabric assistant</a>
               <a href="/about">About us</a><a href="/contact">Contact</a>
               <a href={whatsapp} target="_blank" rel="noreferrer">WhatsApp</a>
             </div>
@@ -374,7 +372,7 @@ function Footer({ categories, fabrics }) {
           <nav aria-label="More from D’Fauzy">
             <a href="/events">Aso-Ebi & events</a><a href="/samples">Fabric samples</a><a href="/international">International enquiries</a>
             <a href="/journal">Fabric journal</a><a href="/experience">Customer stories</a><a href="/saved">Saved fabrics</a><a href="/enquiries">My enquiries</a>
-            <a href="/customer-account">Customer account</a><a href="/fabric-assistant">Fabric assistant</a>
+            <a href="/fabric-assistant">Fabric assistant</a>
             <a href={whatsappLink('Hello D’Fauzy Fabrics. I’d like to ask about opting in to WhatsApp updates.')} target="_blank" rel="noreferrer">WhatsApp updates</a>
           </nav>
         </div>
@@ -500,7 +498,7 @@ export default function App() {
   }
 
   const product = productId && catalog.fabrics.find(({ id }) => id === productId);
-  const title = product?.name || collections[collection]?.name || (isAccount ? 'Customer account' : isAssistant ? 'Fabric assistant' : infoPageTitle(path)) ||
+  const title = product?.name || collections[collection]?.name || (isAssistant ? 'Fabric assistant' : infoPageTitle(path)) ||
     (productId && !catalog.loading ? 'Fabric unavailable' : '');
   const categoryName = product && catalog.categories.find(({ id }) => id === product.categoryId)?.name;
 
@@ -522,13 +520,12 @@ export default function App() {
         {path === '/saved' && <SavedPage fabrics={catalog.fabrics} categories={catalog.categories} savedIds={savedIds} cardProps={cardProps} />}
         {path === '/compare' && <ComparePage fabrics={compareIds.map((id) => catalog.fabrics.find((fabric) => fabric.id === id)).filter(Boolean)}
           onRemove={(id) => setCompareIds((previous) => previous.filter((key) => key !== id))} />}
-        {(isAccount || isAssistant) && <Suspense fallback={<p className="container inside-page" role="status">Loading…</p>}>
-          {isAccount ? <CustomerAccount /> : <FabricAssistant />}
-        </Suspense>}
-        {!isCatalogue && !productId && !isAccount && !isAssistant && path !== '/saved' && path !== '/compare' &&
+        {isAssistant && <FabricAssistant />}
+        {!isCatalogue && !productId && !isAssistant && path !== '/saved' && path !== '/compare' &&
           <StoreInfo path={path} fabrics={catalog.fabrics} search={searchParams} />}
       </main>
       <Footer categories={catalog.categories} fabrics={catalog.fabrics} />
+      {!isAssistant && <FloatingFabricAssistant />}
       {cartOpen && <Cart quantities={cart} setQuantity={setQuantity} initialFabrics={catalog.fabrics} onClose={() => setCartOpen(false)} />}
     </div>
   );

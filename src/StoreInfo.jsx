@@ -66,7 +66,6 @@ const supportPages = {
   '/privacy': { title: 'Privacy information', intro: 'How this storefront handles information used to browse and make enquiries.', sections: [
     ['On your device', 'The site stores your cart, saved fabrics, recent views, comparison list and prepared enquiry references in your browser. You can clear these in your browser settings.'],
     ['When you contact us', 'Enquiry forms prepare a WhatsApp message. WhatsApp receives the information you enter when you open that message there. The shop receives it when you send it. WhatsApp applies its own privacy terms.'],
-    ['Customer sign-in', 'When customer accounts are enabled, Google Firebase handles sign-in, email verification, and password reset. Choosing Continue with Google shares the account information needed to sign you in.'],
     ['Fabric assistant', 'The assistant uses your question and the previous question in the conversation to search the catalogue. It may send this text to our AI provider to generate a response.'],
     ['Optional analytics', 'If Google Analytics is available, you can choose whether to allow it in the footer. The site loads it only after you agree, and you can turn it off there.'],
     ['Questions and requests', 'Contact ' + contactEmail + ' to ask about information you have shared with the shop. Linked third-party sites and media apply their own privacy terms.'],
