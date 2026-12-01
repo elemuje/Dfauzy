@@ -45,7 +45,7 @@ export function matchCatalogue({ categories, fabrics }, question, previous = '')
       score, id: fabric.id, name: fabric.name, category, colours, priceKobo: fabric.priceKobo ?? null,
       unit: fabric.unit === 'listing' ? '' : fabric.unit, href: productPath(fabric),
       stock: stockLabels[fabric.details?.stock] || '', composition: fabric.details?.composition || '',
-      occasions: fabric.details?.occasions || [],
+      occasions: fabric.details?.occasions || [], listingNote: (fabric.description || '').slice(0, 220),
     }];
   });
   fits.sort((left, right) => right.score - left.score ||
