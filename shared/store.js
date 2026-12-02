@@ -1,4 +1,5 @@
 export const storeUrl = 'https://www.dfauzyfabrics.com';
+export const storeName = 'Dfauzy Fabrics & More';
 
 export const stockLabels = {
   available: 'In stock', limited: 'Limited stock', preorder: 'Preorder', out: 'Out of stock',
@@ -13,7 +14,7 @@ export const colorNames = ['Black', 'Blue', 'Brown', 'Burgundy', 'Champagne', 'C
 export const collections = {
   new: { name: 'New arrivals', description: 'See the latest fabrics added to the catalogue.' },
   favourites: { name: 'Best sellers', description: 'Fabrics selected by the shop based on customer demand.' },
-  featured: { name: 'Featured fabrics', description: 'Fabrics highlighted by the D’Fauzy team.' },
+  featured: { name: 'Featured fabrics', description: 'Fabrics highlighted by the ' + storeName + ' team.' },
   lace: { name: 'Lace & occasion fabrics', description: 'Lace for occasionwear and finishing details.', categories: ['lace'] },
   prints: { name: 'Ankara & African prints', description: 'Browse Ankara, Adire and Kampala prints.', categories: ['ankara', 'adire', 'kampala'] },
   traditional: { name: 'Traditional fabrics', description: 'Shop fabrics for traditional styles.', categories: ['aso oke', 'aso-oke', 'asooke', 'george', 'adire', 'kampala'] },

@@ -158,7 +158,7 @@ html { scroll-padding-top: 1.85rem; }
 }
 .footer-identity { display: grid; justify-items: start; gap: .8rem; }
 .footer-brand { padding: .5rem .65rem; border-radius: 9px; background: var(--white); }
-.footer-brand img { width: clamp(112px, 19vw, 141px); }
+.footer-brand img { width: clamp(104px, 16vw, 132px); height: auto; }
 .footer-identity p { max-width: 27ch; color: var(--footer-muted); font-size: .9rem; }
 .footer-socials { display: flex; gap: .32rem; }
 .footer-socials a {

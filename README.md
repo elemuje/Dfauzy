@@ -1,4 +1,4 @@
-# D'fauzy Fabrics
+# Dfauzy Fabrics & More
 
 The React storefront lists published fabrics from the shared catalog. Customers can filter by category, view the selling price in naira and enquire through WhatsApp.
 

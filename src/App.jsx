@@ -4,15 +4,15 @@ import Cart, { lineKey, readCart, storeCart } from './Cart.jsx';
 import FabricAssistant, { FloatingFabricAssistant } from './FabricAssistant.jsx';
 import ProductPage, { ComparePage } from './ProductPage.jsx';
 import StoreInfo, { infoPageTitle, PageHeading } from './StoreInfo.jsx';
+import StoreBrand from './StoreBrand.jsx';
 import StoreFooter from './StoreFooter.jsx';
 import { catalogRequest, formatPrice, whatsappLink, whatsappProductLink } from './catalog.js';
 import { readList, useStoredList } from './store-preferences.js';
-import { browsingColours, collections, fabricColours, matchesCollection, occasions, orderLabels, photoVariant, productPath, stockLabels, storeUrl, unavailable } from '../shared/store.js';
+import { browsingColours, collections, fabricColours, matchesCollection, occasions, orderLabels, photoVariant, productPath, stockLabels, storeName, storeUrl, unavailable } from '../shared/store.js';
 
-const brand = '/images/dfauzy-logo.webp';
-const whatsapp = whatsappLink('Hello D’fauzy Fabrics, I’m interested in your fabrics.');
+const whatsapp = whatsappLink('Hello ' + storeName + ', I’m interested in your fabrics.');
 const tradeEnquiry = whatsappLink(
-  'Hello D’fauzy Fabrics, I’m looking for a fabric supplier for my business. Could you share your options for wholesale orders, reselling, and dropshipping?'
+  'Hello ' + storeName + ', I’m looking for a fabric supplier for my business. Could you share your options for wholesale orders, reselling, and dropshipping?'
 );
 const productsPerPage = 50;
 const path = window.location.pathname.replace(/\/$/, '') || '/';
@@ -23,20 +23,12 @@ const productId = /^\/fabrics\/[a-z0-9-]+\/([a-z0-9-]{1,64})$/.exec(path)?.[1];
 const isCatalogue = path === '/' || Boolean(collection && collections[collection]);
 const isAssistant = path === '/fabric-assistant';
 
-function Brand({ footer = false }) {
-  return (
-    <a href="/" className={'brand' + (footer ? ' footer-brand' : '')}>
-      <img src={brand} alt="D’Fauzy Ventures" width="615" height="194" />
-    </a>
-  );
-}
-
 function Navigation({ cartCount, openCart }) {
   return (
     <header className="store-header">
       <a className="delivery-note" href="/delivery"><Truck size={14} aria-hidden="true" /> Nationwide delivery enquiries</a>
       <nav className="container navigation" aria-label="Main navigation">
-        <Brand />
+        <StoreBrand />
         <div className="nav-links">
           <a className="nav-catalogue" href="/#shop">Shop fabrics</a>
           <a className="nav-catalogue" href="/collections">Collections</a>
@@ -70,7 +62,7 @@ function StoreIntro() {
     <section className="container intro" aria-labelledby="store-title">
       <div className="intro-copy">
         <p className="eyebrow">Wholesale &amp; retail</p>
-        <h1 id="store-title">Welcome to DFauzy Fabrics <em>Fabrics for Everyone for Every Occasions</em></h1>
+        <h1 id="store-title">Welcome to {storeName} <em>Fabrics for Everyone for Every Occasions</em></h1>
         <p><span className="intro-fabric-types">Ankara, lace, voile and more. </span><a href="/delivery">Nationwide delivery enquiries</a></p>
         <a className="intro-link" href="#shop" aria-label="Explore our fabrics"><ArrowDownRight size={20} aria-hidden="true" /></a>
       </div>
@@ -100,7 +92,7 @@ function ProductCard({ fabric, category, eager, addToCart, saved, compared, onSa
   const colours = fabricColours(fabric);
   const stock = unavailable(fabric) ? stockLabels.out : stockLabels[fabric.details?.stock];
   const requiresChoice = colours.length > 0 || fabric.details?.minimum > 1;
-  const message = 'Hello D’fauzy Fabrics, I’m interested in ' + fabric.name + (category ? ' (' + category + ')' : '') +
+  const message = 'Hello ' + storeName + ', I’m interested in ' + fabric.name + (category ? ' (' + category + ')' : '') +
     (fabric.priceKobo === null ? '. Could you share the price?' : ', listed at ' + price + unit + '. Is it available?') +
     (productLink ? '\n' + productLink : '');
 
@@ -179,7 +171,7 @@ function FabricCatalog({ catalog, failed, reload, cardProps }) {
   const currentPage = Math.min(page, Math.max(1, pageCount));
   const offset = (currentPage - 1) * productsPerPage;
   const visible = matching.slice(offset, offset + productsPerPage);
-  const enquiry = category ? whatsappLink('Hello D’fauzy Fabrics, I’m interested in your ' + category + ' collection.') : whatsapp;
+  const enquiry = category ? whatsappLink('Hello ' + storeName + ', I’m interested in your ' + category + ' collection.') : whatsapp;
 
   function clearFilters() {
     setCategoryId('');
@@ -304,8 +296,8 @@ function SavedPage({ fabrics, categories, savedIds, cardProps }) {
 function StoreMetadata({ fabric, title }) {
   useEffect(() => {
     if (!title) return;
-    document.title = title + ' | D’Fauzy Fabrics';
-    const summary = fabric?.description || (title + ' at D’Fauzy Fabrics. Browse or enquire through WhatsApp.');
+    document.title = title + ' | ' + storeName;
+    const summary = fabric?.description || (title + ' at ' + storeName + '. Browse or enquire through WhatsApp.');
     document.querySelector('meta[name="description"]')?.setAttribute('content', summary);
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', storeUrl + (fabric ? productPath(fabric) : path));
     if (!fabric) return;
@@ -314,7 +306,7 @@ function StoreMetadata({ fabric, title }) {
     const structured = {
       '@context': 'https://schema.org', '@type': 'Product', sku: fabric.id, name: fabric.name, description: summary,
       image: [new URL(fabric.image, storeUrl).href, ...(fabric.details?.photos || [])],
-      url: storeUrl + productPath(fabric), brand: { '@type': 'Brand', name: 'D’Fauzy Fabrics' },
+      url: storeUrl + productPath(fabric), brand: { '@type': 'Brand', name: storeName },
     };
     if (fabric.priceKobo != null) {
       structured.offers = { '@type': 'Offer', url: structured.url, priceCurrency: 'NGN', price: (fabric.priceKobo / 100).toFixed(2) };
@@ -425,7 +417,7 @@ export default function App() {
         {!isCatalogue && !productId && !isAssistant && path !== '/saved' && path !== '/compare' &&
           <StoreInfo path={path} fabrics={catalog.fabrics} search={searchParams} />}
       </main>
-      <StoreFooter brand={<Brand footer />} categories={catalog.categories} fabrics={catalog.fabrics} />
+      <StoreFooter categories={catalog.categories} fabrics={catalog.fabrics} />
       {!isAssistant && <FloatingFabricAssistant />}
       {cartOpen && <Cart quantities={cart} setQuantity={setQuantity} initialFabrics={catalog.fabrics} onClose={() => setCartOpen(false)} />}
     </div>

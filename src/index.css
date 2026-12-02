@@ -63,7 +63,11 @@ img { max-width: 100%; display: block; }
 .store-header { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); }
 .navigation { display: flex; align-items: center; justify-content: space-between; gap: .65rem; min-height: 71px; }
 .brand { display: inline-block; flex: none; }
-.brand img { width: 151px; height: auto; }
+.brand-lockup { display: inline-flex; align-items: center; gap: .5rem; color: #431550; }
+.brand-mark { width: clamp(2.55rem, 5vw, 3.45rem); height: auto; border-radius: 8px; }
+.brand-name { display: grid; gap: .25rem; }
+.brand-name strong { font: 600 clamp(1.18rem, 2.15vw, 1.62rem)/1 var(--serif); }
+.brand-name small { color: #72511f; font-size: clamp(.57rem, 1.3vw, .67rem); font-weight: 700; letter-spacing: .105em; line-height: 1.1; text-transform: uppercase; }
 .nav-links { display: flex; align-items: center; gap: clamp(.5rem, 3vw, 2rem); }
 .nav-catalogue { padding: .7rem .14rem; color: var(--brand-strong); font-size: .88rem; font-weight: 700; }
 .nav-catalogue:hover { text-decoration: underline; text-underline-offset: .35em; }
@@ -87,7 +91,7 @@ img { max-width: 100%; display: block; }
 }
 .intro-copy { position: relative; z-index: 1; width: 62%; padding: clamp(1.2rem, 2.5vw, 1.65rem) clamp(1rem, 3.3vw, 2.8rem); }
 .intro .eyebrow { color: var(--gold); }
-.intro h1 { font-size: clamp(2rem, 4.3vw, 3rem); letter-spacing: -.05em; }
+.intro h1 { font-size: clamp(2rem, 4.05vw, 2.75rem); letter-spacing: -.05em; }
 .intro h1 em { display: block; margin-top: .22em; color: #f4dbad; font-size: .59em; font-weight: 500; line-height: 1.22; letter-spacing: -.024em; }
 .intro-copy > p:not(.eyebrow) { margin-top: .6rem; color: #eff0e4; font-size: clamp(.86rem, 1.35vw, 1.02rem); }
 .intro-photo { position: absolute; inset: 0 0 0 auto; width: 42%; height: 100%; object-fit: cover; object-position: center 49%; }
@@ -296,7 +300,6 @@ small { color: var(--muted); font-size: .8rem; font-weight: 400; }
   .container { width: calc(100% - 28px); }
   [id="top"], #shop, #shop-title, #main, #collections, .store-footer, .store-footer [id] { scroll-margin-top: 74px; }
   .navigation { min-height: 61px; }
-  .brand img { width: 115px; }
   .nav-links { gap: .63rem; }
   .nav-catalogue { font-size: .82rem; }
   .nav-whatsapp, .nav-cart { padding: .5rem .61rem; font-size: .81rem; }

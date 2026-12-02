@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, MessageCircle, Sparkles, X } from 'lucide-react';
+import { storeName } from '../shared/store.js';
 import { formatPrice, request, whatsappLink } from './catalog.js';
 import { PageHeading } from './StoreInfo.jsx';
 
 const examples = ['Lace for a wedding under ₦40,000', 'Show me blue fabrics', 'How can I order wholesale?'];
-const support = whatsappLink('Hello D’Fauzy Fabrics, I’d like help choosing a fabric.');
-const introduction = 'Ask about fabric types, colours, occasions or budgets. The assistant searches D’Fauzy’s catalogue.';
+const support = whatsappLink('Hello ' + storeName + ', I’d like help choosing a fabric.');
+const introduction = 'Ask about fabric types, colours, occasions or budgets. The assistant searches the ' + storeName + ' catalogue.';
 
 function FabricConversation({ floating = false }) {
   const [input, setInput] = useState('');

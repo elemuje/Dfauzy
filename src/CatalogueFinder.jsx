@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { fabricColours, occasions, productPath, unavailable } from '../shared/store.js';
+import { fabricColours, occasions, productPath, storeName, unavailable } from '../shared/store.js';
 import { formatPrice, whatsappLink } from './catalog.js';
 
 const styles = {
@@ -35,7 +35,7 @@ export default function FabricFinder({ fabrics, categories }) {
         (terms.length ? terms.every((term) => text.includes(term)) : !query || Boolean(mentionedBudget) ||
           words.some((term) => term.length >= 4 && text.includes(term)));
     }).slice(0, 4);
-    const message = ['Hello D’Fauzy Fabrics, please help me find a fabric.', description.trim(), occasion && 'Occasion: ' + occasion,
+    const message = ['Hello ' + storeName + ', please help me find a fabric.', description.trim(), occasion && 'Occasion: ' + occasion,
       colour && 'Colour: ' + colour, budget && 'Budget: ₦' + budget, order && 'Order: ' + order].filter(Boolean).join('\n');
     setResults({ choices, message });
   }

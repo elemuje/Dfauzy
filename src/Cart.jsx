@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { catalogRequest, formatPrice, whatsappLink, whatsappProductLink } from './catalog.js';
-import { fabricColours, productPath, storeUrl, unavailable } from '../shared/store.js';
+import { fabricColours, productPath, storeName, storeUrl, unavailable } from '../shared/store.js';
 import { newReference, recordEnquiry } from './store-preferences.js';
 
 const storageKey = 'dfauzy-cart';
@@ -47,7 +47,7 @@ function orderMessage(lines, subtotal, includesUnpriced, reference) {
   });
   const hasPrice = lines.some(({ fabric }) => fabric.priceKobo !== null);
   return [
-    'Hello D’fauzy Fabrics, I’d like to order:',
+    'Hello ' + storeName + ', I’d like to order:',
     'Reference: ' + reference,
     '',
     ...items,

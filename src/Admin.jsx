@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import FabricDetailsEditor, { detailsForm, detailsPayload } from './FabricDetailsEditor.jsx';
 import { ArrowUpRight, ImagePlus, Layers, LogOut, Package, Pencil, Plus, Trash2 } from 'lucide-react';
+import { storeName } from '../shared/store.js';
+import StoreBrand from './StoreBrand.jsx';
 import { catalogRequest, formatPrice, request } from './catalog.js';
 
 const emptyCategory = { name: '', description: '' };
@@ -58,7 +60,7 @@ function SignIn({ needsSetup, onSuccess }) {
 
   return (
     <section className="login-card">
-      <p className="eyebrow">D’fauzy Fabrics</p>
+      <p className="eyebrow">{storeName}</p>
       <h1>{needsSetup ? 'Set up your dashboard' : 'Sign in'}</h1>
       <p>{needsSetup ? 'Use your admin email and one-time setup code to choose a password.' : 'Use your admin email and password to sign in.'}</p>
       <form onSubmit={submit} className="editor-form">
@@ -358,7 +360,7 @@ export default function Admin() {
     <div className="admin-page">
       <header className="admin-header">
         <div className="container">
-          <a href="/" className="brand"><img src="/images/dfauzy-logo.webp" alt="D’Fauzy Ventures" width="615" height="194" /></a>
+          <StoreBrand />
           <a href="/" className="text-link">View the storefront <ArrowUpRight size={16} /></a>
         </div>
       </header>

@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { ArrowUpRight, Globe2, MapPin, MessageCircle } from 'lucide-react';
 import { whatsappLink } from './catalog.js';
-import { browsingColours, collections, productPath } from '../shared/store.js';
+import { browsingColours, collections, productPath, storeName } from '../shared/store.js';
 import { newReference, readList, recordEnquiry, writeList } from './store-preferences.js';
 
 export const address = 'Opposite Bovas Petrol Station, Lameco, Osogbo, Osun State, Nigeria';
 export const directions = 'https://www.google.com/maps/search/?api=1&query=Bovas%20Petrol%20Station%20Lameco%20Osogbo';
 export const contactEmail = 'dfauzyventures@gmail.com';
 export const contactPhone = '+234 701 542 5936';
-const chat = whatsappLink('Hello D’Fauzy Fabrics, I would like some help with an order.');
-const newsletter = whatsappLink('Hello D’Fauzy Fabrics. Please let me know how to opt in to WhatsApp updates about new fabrics and collections.');
+const chat = whatsappLink('Hello ' + storeName + ', I would like some help with an order.');
+const newsletter = whatsappLink('Hello ' + storeName + '. Please let me know how to opt in to WhatsApp updates about new fabrics and collections.');
 
 const businessPages = {
   '/wholesale': {
@@ -46,7 +46,7 @@ const businessPages = {
 };
 
 const supportPages = {
-  '/about': { title: 'About D’Fauzy Fabrics', intro: 'D’Fauzy Fabrics is a Nigerian wholesale and retail fabric supplier.', sections: [
+  '/about': { title: 'About ' + storeName, intro: storeName + ' is a Nigerian wholesale and retail fabric supplier.', sections: [
     ['Fabrics for every occasion', 'Explore Ankara, lace, Swiss voile and more for everyday looks, celebrations and coordinated group orders.'],
     ['Shop in person or from anywhere in Nigeria', 'Visit our shop in Osogbo or let us know your delivery destination when you order. Retail customers, designers and wholesale buyers can all enquire through WhatsApp.'],
   ] },
@@ -59,7 +59,7 @@ const supportPages = {
     ['Before ordering', 'Confirm the pattern, colour, measurements and price. Ask specifically about cut-to-length fabric, special orders and return shipping.'],
     ['If there is a problem', 'Contact the shop on WhatsApp with your order reference, a description and photos of the fabric or package. The shop will confirm the options for your order.'],
   ] },
-  '/payment': { title: 'Payment information', intro: 'Orders and payment instructions are confirmed directly with D’Fauzy Fabrics on WhatsApp.', sections: [
+  '/payment': { title: 'Payment information', intro: 'Orders and payment instructions are confirmed directly with ' + storeName + ' on WhatsApp.', sections: [
     ['Before you pay', 'Confirm stock, selling units, shipping, the final amount and the payment method using the WhatsApp number linked from this website.'],
     ['Currency', 'Listed prices are in Nigerian naira. Any other currency on the site is an estimate. Ask the shop which currencies and payment methods it accepts for your order.'],
   ] },
@@ -68,7 +68,7 @@ const supportPages = {
     ['When you contact us', 'Enquiry forms prepare a WhatsApp message. WhatsApp receives the information you enter when you open that message there. The shop receives it when you send it. WhatsApp applies its own privacy terms.'],
     ['Fabric assistant', 'The assistant uses your question and the previous question in the conversation to search the catalogue. It may send this text to our AI provider to generate a response.'],
     ['Optional analytics', 'If Google Analytics is available, you can choose whether to allow it in the footer. The site loads it only after you agree, and you can turn it off there.'],
-    ['Questions and requests', 'Contact ' + contactEmail + ' to ask about information you have shared with the shop. Linked third-party sites and media apply their own privacy terms.'],
+    ['Questions and requests', <><a className="text-link" href={'mailto:' + contactEmail}>Email the shop</a> to ask about information you have shared with us. Linked third-party sites and media apply their own privacy terms.</>],
   ] },
   '/terms': { title: 'Order terms', intro: 'The catalogue helps you browse fabrics and prepare an order enquiry.', sections: [
     ['Ordering', 'Confirm stock, chosen colours, quantity, price and delivery with the shop before sending payment. An enquiry begins a conversation with the shop.'],
@@ -91,8 +91,8 @@ export const supportLinks = [
 
 export function infoPageTitle(path) {
   return businessPages[path]?.title || supportPages[path]?.title || {
-    '/contact': 'Contact D’Fauzy Fabrics', '/collections': 'Collections', '/journal': 'Fabric journal',
-    '/experience': 'The D’Fauzy Experience', '/enquiries': 'My enquiries', '/saved': 'Saved fabrics', '/compare': 'Compare fabrics',
+    '/contact': 'Contact ' + storeName, '/collections': 'Collections', '/journal': 'Fabric journal',
+    '/experience': 'Customer stories', '/enquiries': 'My enquiries', '/saved': 'Saved fabrics', '/compare': 'Compare fabrics',
   }[path];
 }
 
@@ -110,7 +110,7 @@ function Business({ page, path, product }) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const reference = newReference();
-    const fullMessage = ['Hello D’Fauzy Fabrics, I’d like to make an enquiry.', 'Reference: ' + reference,
+    const fullMessage = ['Hello ' + storeName + ', I’d like to make an enquiry.', 'Reference: ' + reference,
       ...Array.from(data, ([label, value]) => value.trim() && (label + ': ' + value.trim())).filter(Boolean)].join('\n');
     recordEnquiry(reference, page.subject);
     window.open(whatsappLink(fullMessage), '_blank', 'noopener,noreferrer');
@@ -154,7 +154,7 @@ function Enquiries() {
     {records.length ? <div className="panel">
       <ul className="enquiry-records">{records.map(({ subject, reference, date }) => <li key={reference}>
         <div><strong>{subject}</strong><p>{reference} · {new Intl.DateTimeFormat('en-NG').format(new Date(date))}</p></div>
-        <a className="text-link" href={whatsappLink('Hello D’Fauzy Fabrics, please can I follow up on enquiry ' + reference + '?')} target="_blank" rel="noreferrer">Follow up on WhatsApp</a>
+        <a className="text-link" href={whatsappLink('Hello ' + storeName + ', please can I follow up on enquiry ' + reference + '?')} target="_blank" rel="noreferrer">Follow up on WhatsApp</a>
       </li>)}</ul>
       <button className="text-button" type="button" onClick={() => { writeList('enquiries', []); setRecords([]); }}>Clear this device’s history</button>
     </div> : <p className="panel">Your prepared enquiries will appear here on this device.</p>}
@@ -195,14 +195,14 @@ export default function StoreInfo({ path, fabrics, search }) {
   </div>;
   if (path === '/experience') {
     const reviews = fabrics.flatMap((fabric) => (fabric.details?.reviews || []).map((review) => ({ ...review, fabric })));
-    return <div className="container inside-page"><PageHeading title="The D’Fauzy Experience">Customer stories and outfits made with D’Fauzy fabrics.</PageHeading>
+    return <div className="container inside-page"><PageHeading title="Customer stories">Outfits made with fabrics from {storeName}.</PageHeading>
       {reviews.length ? <Reviews reviews={reviews} /> : <p className="panel">Have an outfit or review to share? Send it to the shop and tell us if we may feature it here.</p>}
-      <div className="actions"><a className="button button-primary" href={whatsappLink('Hello D’Fauzy Fabrics, I’d like to share a review or an outfit made with your fabric.')} target="_blank" rel="noreferrer">Share your story</a>
+      <div className="actions"><a className="button button-primary" href={whatsappLink('Hello ' + storeName + ', I’d like to share a review or an outfit made with your fabric.')} target="_blank" rel="noreferrer">Share your story</a>
         <a className="button button-outline" href={newsletter} target="_blank" rel="noreferrer">Ask for WhatsApp updates</a></div>
     </div>;
   }
-  if (path === '/contact') return <div className="container inside-page"><PageHeading title="Contact D’Fauzy Fabrics">Get help choosing fabrics or confirming an order.</PageHeading>
-    <div className="feature-grid"><section className="panel"><h2>Contact the shop</h2><p><a href="tel:+2347015425936">{contactPhone}</a></p><p><a href={'mailto:' + contactEmail}>{contactEmail}</a></p><HelpLink /></section>
+  if (path === '/contact') return <div className="container inside-page"><PageHeading title={infoPageTitle(path)}>Get help choosing fabrics or confirming an order.</PageHeading>
+    <div className="feature-grid"><section className="panel"><h2>Contact the shop</h2><p><a href="tel:+2347015425936">{contactPhone}</a></p><p><a className="text-link" href={'mailto:' + contactEmail}>Email the shop</a></p><HelpLink /></section>
       <section className="panel"><h2>Visit our shop</h2><p>{address}</p><a className="text-link" href={directions} target="_blank" rel="noreferrer"><MapPin size={17} aria-hidden="true" /> Get directions</a></section></div>
   </div>;
   const page = supportPages[path];

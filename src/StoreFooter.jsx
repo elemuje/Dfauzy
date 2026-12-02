@@ -1,6 +1,8 @@
 import { ArrowUpRight, ChevronDown, Facebook, Instagram, Mail, MapPin, MessageCircle, Music2, Phone, Search, ShoppingBag } from 'lucide-react';
+import { storeName } from '../shared/store.js';
 import FabricFinder from './CatalogueFinder.jsx';
 import StoreAnalytics from './StoreAnalytics.jsx';
+import StoreBrand from './StoreBrand.jsx';
 import { address, contactEmail, contactPhone, directions, supportLinks } from './StoreInfo.jsx';
 import { whatsappLink } from './catalog.js';
 
@@ -23,8 +25,8 @@ const helpLinks = [
   ...supportLinks.filter(([href]) => !companyPaths.has(href)),
   ['/fabric-assistant', 'Fabric assistant'], ['/enquiries', 'My enquiries'],
 ];
-const updates = whatsappLink('Hello D’Fauzy Fabrics. I’d like to ask about opting in to WhatsApp updates.');
-const chat = whatsappLink('Hello D’Fauzy Fabrics, I would like some help with an order.');
+const updates = whatsappLink('Hello ' + storeName + '. I’d like to ask about opting in to WhatsApp updates.');
+const chat = whatsappLink('Hello ' + storeName + ', I would like some help with an order.');
 
 function QuickOrder({ categories }) {
   function openWhatsApp(event) {
@@ -33,7 +35,7 @@ function QuickOrder({ categories }) {
     const note = data.get('notes').trim();
     const quantity = data.get('quantity').trim();
     const text = [
-      'Hello D’fauzy Fabrics!',
+      'Hello ' + storeName + '!',
       'Name: ' + data.get('name').trim(),
       'Fabric: ' + data.get('fabric'),
       quantity && 'Quantity: ' + quantity,
@@ -82,7 +84,7 @@ function FooterLinks({ links }) {
   );
 }
 
-export default function StoreFooter({ brand, categories, fabrics }) {
+export default function StoreFooter({ categories, fabrics }) {
   return (
     <footer className="store-footer" id="contact">
       <div className="container">
@@ -100,7 +102,7 @@ export default function StoreFooter({ brand, categories, fabrics }) {
 
         <div className="footer-grid">
           <div className="footer-identity">
-            {brand}
+            <StoreBrand footer />
             <p>Wholesale &amp; retail fabrics. Nationwide delivery enquiries.</p>
             <ul className="footer-socials" aria-label="Social media">
               {socials.map(({ name, href, Icon }) => <li key={name}>
@@ -124,7 +126,7 @@ export default function StoreFooter({ brand, categories, fabrics }) {
                 Get directions <ArrowUpRight size={15} aria-hidden="true" />
               </a>
               <a href={'tel:' + contactPhone.replaceAll(' ', '')}><Phone size={16} aria-hidden="true" /> {contactPhone}</a>
-              <a href={'mailto:' + contactEmail}><Mail size={16} aria-hidden="true" /> <span>{contactEmail}</span></a>
+              <a href={'mailto:' + contactEmail}><Mail size={16} aria-hidden="true" /> Email the shop</a>
             </address>
             <div className="footer-contact-actions">
               <a className="button footer-whatsapp" href={chat} target="_blank" rel="noreferrer">
@@ -136,8 +138,8 @@ export default function StoreFooter({ brand, categories, fabrics }) {
         </div>
 
         <div className="footer-bottom">
-          <p>© {new Date().getFullYear()} D’Fauzy Fabrics</p>
-          <nav aria-label="About D’Fauzy and policies"><FooterLinks links={companyLinks} /></nav>
+          <p>© {new Date().getFullYear()} {storeName}</p>
+          <nav aria-label="About the shop and policies"><FooterLinks links={companyLinks} /></nav>
           <StoreAnalytics />
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { browsingColours, colorNames, productPath, stockLabels, unavailable } from '../shared/store.js';
+import { browsingColours, colorNames, productPath, stockLabels, storeName, unavailable } from '../shared/store.js';
 
 const ignored = new Set('would want about there this that have e.g need something show please looking fabric fabrics fabric(s) order shop good best under below maximum should which what where have suitable naira only with and for can let like from options choose'.split(' '));
 const clean = (text) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -62,7 +62,7 @@ export function catalogueAnswer(question, matches) {
   const { limit, candidates } = matches;
   let answer;
   if (/\b(deliver[y]?|shipping|pickup|pick up|dispatch)\b/i.test(question) && !candidates.length) {
-    answer = 'D’Fauzy takes nationwide delivery enquiries. Share your city and state with the shop for a delivery quote. Ask about pickup or international delivery before paying.';
+    answer = storeName + ' takes nationwide delivery enquiries. Share your city and state with the shop for a delivery quote. Ask about pickup or international delivery before paying.';
   } else if (/\b(wholesale|bulk|dropship|resell)\b/i.test(question) && !candidates.length) {
     answer = 'Open the wholesale page to request a quote. Include the fabric, quantity and destination so the shop can confirm pricing and availability.';
   } else if (candidates.length) {

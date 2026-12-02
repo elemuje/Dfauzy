@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Heart, Maximize2, MessageCircle, Share2, ShoppingBag, X } from 'lucide-react';
-import { fabricColours, orderLabels, photoVariant, productPath, stockLabels, storeUrl, unavailable } from '../shared/store.js';
+import { fabricColours, orderLabels, photoVariant, productPath, stockLabels, storeName, storeUrl, unavailable } from '../shared/store.js';
 import { formatPrice, request, whatsappLink, whatsappProductLink } from './catalog.js';
 import { newReference, readList, recordEnquiry, writeList } from './store-preferences.js';
 import { PageHeading, Reviews } from './StoreInfo.jsx';
@@ -64,7 +64,7 @@ function ProductPhotos({ fabric }) {
 }
 
 function orderText(fabric, quantity, colour) {
-  return ['Hello D’Fauzy Fabrics, I’d like to order this fabric.', 'Fabric: ' + fabric.name,
+  return ['Hello ' + storeName + ', I’d like to order this fabric.', 'Fabric: ' + fabric.name,
     'Product code: ' + fabric.id, colour && 'Colour: ' + colour,
     'Quantity: ' + quantity + (displayUnit(fabric.unit) ? ' × ' + fabric.unit : ''),
     'Product: ' + storeUrl + productPath(fabric), whatsappProductLink(fabric.id),
@@ -145,7 +145,7 @@ export default function ProductPage({ fabric, category, related, saved, onSave, 
     </div>
     <section className="subsection"><h2>Customer reviews</h2>
       {reviews.length ? <Reviews reviews={reviews} /> : <p>Be the first to share your experience with this fabric.</p>}
-      <a className="text-link" href={whatsappLink('Hello D’Fauzy Fabrics, I would like to share my review of ' + fabric.name + '.\n' + page)} target="_blank" rel="noreferrer">Share a review on WhatsApp</a>
+      <a className="text-link" href={whatsappLink('Hello ' + storeName + ', I would like to share my review of ' + fabric.name + '.\n' + page)} target="_blank" rel="noreferrer">Share a review on WhatsApp</a>
     </section>
     {related.length > 0 && <section className="subsection"><h2>Related fabrics</h2><div className="feature-grid">{related.map((item) => (
       <a className="panel feature-link related-fabric" key={item.id} href={productPath(item)}>
